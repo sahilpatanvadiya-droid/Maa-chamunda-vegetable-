@@ -1,0 +1,515 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(const MaaChamundaApp());
+
+class MaaChamundaApp extends StatelessWidget {
+  const MaaChamundaApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Maa Chamunda Vegetable',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF16834A)),
+        useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFFF7FAF7),
+      ),
+      home: const ShopHomePage(),
+    );
+  }
+}
+
+class Vegetable {
+  final String id;
+  final String gu;
+  final String hi;
+  final String en;
+  final String emoji;
+  final int price;
+  const Vegetable(this.id, this.gu, this.hi, this.en, this.emoji, this.price);
+}
+
+const vegetables = <Vegetable>[
+  Vegetable('tomato', 'ટામેટાં', 'टमाटर', 'Tomato', '🍅', 30),
+  Vegetable('potato', 'બટાકા', 'आलू', 'Potato', '🥔', 25),
+  Vegetable('onion', 'ડુંગળી', 'प्याज', 'Onion', '🧅', 35),
+  Vegetable('cabbage', 'કોબીજ', 'पत्तागोभी', 'Cabbage', '🥬', 30),
+  Vegetable('chilli', 'લીલા મરચાં', 'हरी मिर्च', 'Green chilli', '🌶️', 40),
+  Vegetable('coriander', 'કોથમીર', 'धनिया', 'Coriander', '🌿', 20),
+];
+
+class ShopHomePage extends StatefulWidget {
+  const ShopHomePage({super.key});
+
+  @override
+  State<ShopHomePage> createState() => _ShopHomePageState();
+}
+
+class _ShopHomePageState extends State<ShopHomePage> {
+  final Map<String, int> cart = {};
+  String language = 'ગુજરાતી';
+  int selectedTab = 0;
+
+  String t(String gu, String hi, String en) {
+    if (language == 'हिन्दी') return hi;
+    if (language == 'English') return en;
+    return gu;
+  }
+
+  int get itemCount => cart.values.fold(0, (a, b) => a + b);
+  int get subtotal => vegetables.fold(
+      0, (sum, p) => sum + p.price * (cart[p.id] ?? 0));
+
+  void changeQty(Vegetable p, int delta) {
+    setState(() {
+      final next = (cart[p.id] ?? 0) + delta;
+      if (next <= 0) {
+        cart.remove(p.id);
+      } else {
+        cart[p.id] = next;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF16834A),
+        foregroundColor: Colors.white,
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Maa Chamunda Vegetable',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+            Text('Fresh vegetables • Home delivery',
+                style: TextStyle(fontSize: 11)),
+          ],
+        ),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Language',
+            icon: const Icon(Icons.language),
+            onSelected: (v) => setState(() => language = v),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'ગુજરાતી', child: Text('ગુજરાતી')),
+              PopupMenuItem(value: 'हिन्दी', child: Text('हिन्दी')),
+              PopupMenuItem(value: 'English', child: Text('English')),
+            ],
+          ),
+          IconButton(
+            tooltip: 'Admin demo',
+            icon: const Icon(Icons.admin_panel_settings_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AdminDemoPage()),
+            ),
+          ),
+        ],
+      ),
+      body: selectedTab == 0 ? _buildHome() : _buildCart(),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: selectedTab,
+        onDestinationSelected: (v) => setState(() => selectedTab = v),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.storefront_outlined),
+            selectedIcon: const Icon(Icons.storefront),
+            label: t('શોપ', 'दुकान', 'Shop'),
+          ),
+          NavigationDestination(
+            icon: Badge(
+              isLabelVisible: itemCount > 0,
+              label: Text('$itemCount'),
+              child: const Icon(Icons.shopping_basket_outlined),
+            ),
+            label: t('કાર્ટ', 'कार्ट', 'Cart'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHome() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE4F4E9),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('તાજાં શાકભાજી',
+                        style: TextStyle(
+                            fontSize: 22, fontWeight: FontWeight.bold)),
+                    SizedBox(height: 5),
+                    Text('Fresh vegetables at your doorstep'),
+                    SizedBox(height: 8),
+                    Text('📍 Zadeshwar Road, Bharuch',
+                        style: TextStyle(fontSize: 12)),
+                  ],
+                ),
+              ),
+              const Text('🥦', style: TextStyle(fontSize: 54)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text(t('શાકભાજી પસંદ કરો', 'सब्ज़ियाँ चुनें', 'Choose vegetables'),
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: vegetables.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.92,
+          ),
+          itemBuilder: (context, i) {
+            final p = vegetables[i];
+            final qty = cart[p.id] ?? 0;
+            final name = language == 'हिन्दी'
+                ? p.hi
+                : language == 'English'
+                    ? p.en
+                    : p.gu;
+            return Card(
+              elevation: 0,
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: Colors.green.shade100),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Center(
+                        child: Text(p.emoji,
+                            style: const TextStyle(fontSize: 54)),
+                      ),
+                    ),
+                    Text(name,
+                        style: const TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.w600)),
+                    Text('₹${p.price} / kg',
+                        style: TextStyle(color: Colors.grey.shade700)),
+                    const SizedBox(height: 7),
+                    if (qty == 0)
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.tonal(
+                          onPressed: () => changeQty(p, 1),
+                          child: Text(t('ઉમેરો +', 'जोड़ें +', 'Add +')),
+                        ),
+                      )
+                    else
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          IconButton.filledTonal(
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => changeQty(p, -1),
+                            icon: const Icon(Icons.remove),
+                          ),
+                          Text('$qty',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.bold)),
+                          IconButton.filled(
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => changeQty(p, 1),
+                            icon: const Icon(Icons.add),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCart() {
+    final chosen =
+        vegetables.where((p) => (cart[p.id] ?? 0) > 0).toList();
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(t('તમારી ટોપલી', 'आपकी टोकरी', 'Your basket'),
+            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        if (chosen.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 50),
+            child: Center(
+              child: Text(t('તમારી ટોપલી ખાલી છે', 'आपकी टोकरी खाली है',
+                  'Your basket is empty')),
+            ),
+          ),
+        ...chosen.map((p) => Card(
+              color: Colors.white,
+              elevation: 0,
+              child: ListTile(
+                leading:
+                    Text(p.emoji, style: const TextStyle(fontSize: 30)),
+                title: Text(language == 'हिन्दी'
+                    ? p.hi
+                    : language == 'English'
+                        ? p.en
+                        : p.gu),
+                subtitle: Text('₹${p.price} × ${cart[p.id]}'),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                        onPressed: () => changeQty(p, -1),
+                        icon: const Icon(Icons.remove_circle_outline)),
+                    Text('${cart[p.id]}'),
+                    IconButton(
+                        onPressed: () => changeQty(p, 1),
+                        icon: const Icon(Icons.add_circle_outline)),
+                  ],
+                ),
+              ),
+            )),
+        if (chosen.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _summaryRow(t('શાકભાજીનો કુલ', 'सब्ज़ियों का कुल', 'Subtotal'),
+              '₹$subtotal'),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => CheckoutPage(subtotal: subtotal),
+              ),
+            ),
+            child: Text(t('ઓર્ડર આગળ વધારો', 'आगे बढ़ें', 'Continue to checkout')),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _summaryRow(String label, String value) => Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label),
+          Text(value,
+              style:
+                  const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        ],
+      );
+}
+
+class CheckoutPage extends StatefulWidget {
+  final int subtotal;
+  const CheckoutPage({super.key, required this.subtotal});
+
+  @override
+  State<CheckoutPage> createState() => _CheckoutPageState();
+}
+
+class _CheckoutPageState extends State<CheckoutPage> {
+  final name = TextEditingController();
+  final phone = TextEditingController();
+  final address = TextEditingController();
+  final distance = TextEditingController(text: '2');
+  String payment = 'Cash on Delivery';
+
+  int get km => (double.tryParse(distance.text) ?? 0).ceil().clamp(0, 1000);
+  int get deliveryFee {
+    if (widget.subtotal >= 499) return (km - 3).clamp(0, 1000) * 10;
+    return km * 10;
+  }
+
+  @override
+  void dispose() {
+    name.dispose();
+    phone.dispose();
+    address.dispose();
+    distance.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = widget.subtotal + deliveryFee;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Checkout')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('Delivery details',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          TextField(
+              controller: name,
+              decoration: const InputDecoration(
+                  labelText: 'Customer name', border: OutlineInputBorder())),
+          const SizedBox(height: 10),
+          TextField(
+              controller: phone,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                  labelText: 'Mobile number', border: OutlineInputBorder())),
+          const SizedBox(height: 10),
+          TextField(
+              controller: address,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                  labelText: 'Full delivery address',
+                  border: OutlineInputBorder())),
+          const SizedBox(height: 18),
+          const Text('Distance from shop (KM)',
+              style: TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          TextField(
+            controller: distance,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
+              helperText:
+                  'Demo input only. Google Maps distance will be connected later.',
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text('Payment method',
+              style: TextStyle(fontWeight: FontWeight.w600)),
+          RadioListTile<String>(
+            contentPadding: EdgeInsets.zero,
+            value: 'Cash on Delivery',
+            groupValue: payment,
+            onChanged: (v) => setState(() => payment = v!),
+            title: const Text('Cash on Delivery'),
+          ),
+          RadioListTile<String>(
+            contentPadding: EdgeInsets.zero,
+            value: 'UPI',
+            groupValue: payment,
+            onChanged: (v) => setState(() => payment = v!),
+            title: const Text('UPI (payment gateway integration pending)'),
+          ),
+          const Divider(),
+          _line('Vegetable subtotal', '₹${widget.subtotal}'),
+          _line('Delivery charge', '₹$deliveryFee'),
+          _line('Total', '₹$total', bold: true),
+          const SizedBox(height: 14),
+          FilledButton(
+            onPressed: () {
+              if (name.text.trim().isEmpty ||
+                  phone.text.trim().length != 10 ||
+                  address.text.trim().isEmpty ||
+                  km <= 0) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                      content: Text('Please enter valid delivery details.')),
+                );
+                return;
+              }
+              showDialog(
+                context: context,
+                builder: (_) => AlertDialog(
+                  title: const Text('Demo checkout'),
+                  content: Text(
+                    'Details validated. This starter app does not send a live order yet.\n\nPayment: $payment\nTotal: ₹$total',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('OK'),
+                    )
+                  ],
+                ),
+              );
+            },
+            child: const Text('Place demo order'),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'UPI ID configured for the project: 9106827825-t6c3@axl\nLive payment verification must be added before accepting real payments.',
+            style: TextStyle(fontSize: 12, color: Colors.black54),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _line(String label, String value, {bool bold = false}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label,
+                style: TextStyle(
+                    fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
+            Text(value,
+                style: TextStyle(
+                    fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+                    fontSize: bold ? 18 : 14)),
+          ],
+        ),
+      );
+}
+
+class AdminDemoPage extends StatelessWidget {
+  const AdminDemoPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Maa Chamunda • Admin Demo')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: const [
+          Card(
+            child: ListTile(
+              leading: Icon(Icons.lock_outline),
+              title: Text('Owner-only admin access'),
+              subtitle: Text(
+                  'Production login and secure authentication are not configured yet.'),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: Icon(Icons.inventory_2_outlined),
+              title: Text('Manage vegetables'),
+              subtitle: Text('Add products, update prices and stock — next phase'),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: Icon(Icons.receipt_long_outlined),
+              title: Text('Manage orders'),
+              subtitle: Text('Accept, reject and update delivery status — next phase'),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: Icon(Icons.settings_outlined),
+              title: Text('Delivery settings'),
+              subtitle: Text('₹10 per KM • ₹499+ gets first 3 KM free'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
