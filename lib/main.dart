@@ -4,6 +4,14 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
 void main() => runApp(const MaaChamundaApp());
+Future<XFile?> pickVegetableImage() async {
+  final picker = ImagePicker();
+
+  return await picker.pickImage(
+    source: ImageSource.gallery,
+    imageQuality: 80,
+  );
+}
 Future<String?> uploadVegetableImage(XFile image) async {
   final url = Uri.parse(
     'https://api.cloudinary.com/v1_1/ezcp46fg/image/upload',
