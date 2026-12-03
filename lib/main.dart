@@ -4,6 +4,29 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
 void main() => runApp(const MaaChamundaApp());
+Future<String?> uploadVegetableImage(XFile image) async {
+  final url = Uri.parse(
+    'https://api.cloudinary.com/v1_1/ezcp46fg/image/upload',
+  );
+
+  final request = http.MultipartRequest('POST', url);
+
+  request.fields['upload_preset'] = 'maa_chamunda_upload';
+
+  request.files.add(
+    await http.MultipartFile.fromPath('file', image.path),
+  );
+
+  final response = await request.send();
+  final responseData = await response.stream.bytesToString();
+
+  if (response.statusCode == 200) {
+    final data = jsonDecode(responseData);
+    return data['secure_url'];
+  }
+
+  throw Exception('ફોટો અપલોડ થયો નથી: $responseData');
+}
 
 class MaaChamundaApp extends StatelessWidget {
   const MaaChamundaApp({super.key});
