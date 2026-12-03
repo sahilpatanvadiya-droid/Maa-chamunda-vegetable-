@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "392186327440",
+    "project_id": "maa-chamunda-vegetable",
+    "storage_bucket": "maa-chamunda-vegetable.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:392186327440:android:eeb71a493e74ce6ae44315",
+        "android_client_info": {
+          "package_name": "com.example.maa_chamunda_vegetable"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDZg_nqqx0WLj7oad2riRJVTLX2xo01pHI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
