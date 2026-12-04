@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -509,6 +510,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         ),
       );
 }
+
 class AddVegetablePage extends StatefulWidget {
   const AddVegetablePage({super.key});
 
@@ -521,6 +523,9 @@ class _AddVegetablePageState extends State<AddVegetablePage> {
   final hiController = TextEditingController();
   final enController = TextEditingController();
   final priceController = TextEditingController();
+
+  XFile? selectedImage;
+  bool uploading = false;
 
   @override
   void dispose() {
@@ -537,10 +542,32 @@ class _AddVegetablePageState extends State<AddVegetablePage> {
       appBar: AppBar(
         title: const Text('નવી શાકભાજી ઉમેરો'),
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
+            ElevatedButton.icon(
+              onPressed: () async {
+                final image = await pickVegetableImage();
+
+                if (image != null) {
+                  setState(() {
+                    selectedImage = image;
+                  });
+                }
+              },
+              icon: const Icon(Icons.photo),
+              label: const Text('ફોટો પસંદ કરો'),
+            ),
+
+            if (selectedImage != null)
+              Image.file(
+                File(selectedImage!.path),
+                height: 120,
+              ),
+
+            const SizedBox(height: 12),
+
             TextField(
               controller: guController,
               decoration: const InputDecoration(
@@ -548,7 +575,9 @@ class _AddVegetablePageState extends State<AddVegetablePage> {
                 border: OutlineInputBorder(),
               ),
             ),
+
             const SizedBox(height: 12),
+
             TextField(
               controller: hiController,
               decoration: const InputDecoration(
@@ -556,7 +585,9 @@ class _AddVegetablePageState extends State<AddVegetablePage> {
                 border: OutlineInputBorder(),
               ),
             ),
+
             const SizedBox(height: 12),
+
             TextField(
               controller: enController,
               decoration: const InputDecoration(
@@ -564,7 +595,9 @@ class _AddVegetablePageState extends State<AddVegetablePage> {
                 border: OutlineInputBorder(),
               ),
             ),
+
             const SizedBox(height: 12),
+
             TextField(
               controller: priceController,
               keyboardType: TextInputType.number,
@@ -572,6 +605,17 @@ class _AddVegetablePageState extends State<AddVegetablePage> {
                 labelText: 'ભાવ (₹)',
                 border: OutlineInputBorder(),
               ),
+            ),
+
+            const SizedBox(height: 20),
+
+            ElevatedButton(
+              onPressed: uploading
+                  ? null
+                  : () async {
+                      // આગળ Firebase માં સેવ કરવાની પ્રક્રિયા ઉમેરીશું
+                    },
+              child: const Text('શાકભાજી સેવ કરો'),
             ),
           ],
         ),
