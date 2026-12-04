@@ -509,47 +509,116 @@ class _CheckoutPageState extends State<CheckoutPage> {
       );
 }
 
-class AdminDemoPage extends StatelessWidget {
+class AdminDemoPage extends StatefulWidget {
   const AdminDemoPage({super.key});
 
   @override
+  State<AdminDemoPage> createState() => _AdminDemoPageState();
+}
+
+class _AdminDemoPageState extends State<AdminDemoPage> {
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
+
+  bool loading = false;
+  String error = '';
+
+  Future<void> login() async {
+    setState(() {
+      loading = true;
+      error = '';
+    });
+
+    try {
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: emailController.text.trim(),
+        password: passwordController.text,
+      );
+    } on FirebaseAuthException catch (e) {
+      setState(() {
+        error = e.message ?? 'Login થઈ શક્યું નથી.';
+      });
+    } catch (e) {
+      setState(() {
+        error = 'કંઈક ભૂલ થઈ છે.';
+      });
+    }
+
+    if (mounted) {
+      setState(() {
+        loading = false;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Admin Login')),
+        body: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.lock, size: 60),
+              const SizedBox(height: 20),
+              TextField(
+                controller: emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Admin Email',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 15),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Password',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 15),
+              if (error.isNotEmpty)
+                Text(error, style: const TextStyle(color: Colors.red)),
+              ElevatedButton(
+                onPressed: loading ? null : login,
+                child: Text(loading ? 'Please wait...' : 'Login'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Maa Chamunda • Admin Demo')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: const [
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.lock_outline),
-              title: Text('Owner-only admin access'),
-              subtitle: Text(
-                  'Production login and secure authentication are not configured yet.'),
-            ),
-          ),
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.inventory_2_outlined),
-              title: Text('Manage vegetables'),
-              subtitle: Text('Add products, update prices and stock — next phase'),
-            ),
-          ),
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.receipt_long_outlined),
-              title: Text('Manage orders'),
-              subtitle: Text('Accept, reject and update delivery status — next phase'),
-            ),
-          ),
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.settings_outlined),
-              title: Text('Delivery settings'),
-              subtitle: Text('₹10 per KM • ₹499+ gets first 3 KM free'),
-            ),
+      appBar: AppBar(
+        title: const Text('Maa Chamunda Admin'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () async {
+              await FirebaseAuth.instance.signOut();
+              if (mounted) setState(() {});
+            },
           ),
         ],
+      ),
+      body: const Center(
+        child: Text('Admin Login Successful!'),
       ),
     );
   }
 }
+
