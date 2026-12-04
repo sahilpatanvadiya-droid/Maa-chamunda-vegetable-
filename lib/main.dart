@@ -616,10 +616,27 @@ class _AdminDemoPageState extends State<AdminDemoPage> {
           ),
         ],
       ),
-      body: const Center(
-        child: Text('Admin Login Successful!'),
+      body: Padding(
+  padding: const EdgeInsets.all(16),
+  child: Column(
+    children: [
+      const Text(
+        'શાકભાજી મેનેજમેન્ટ',
+        style: TextStyle(
+          fontSize: 22,
+          fontWeight: FontWeight.bold,
+        ),
       ),
-    );
-  }
+     const SizedBox(height: 20),
+     ElevatedButton.icon(
+      onPressed: () {},
+      icon: const Icon(Icons.add),
+      label: const Text('નવી શાકભાજી ઉમેરો'),
+    ),
+  ],
+),
+),
+  );
+}
 }
 
