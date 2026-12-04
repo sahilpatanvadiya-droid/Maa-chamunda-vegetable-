@@ -509,7 +509,76 @@ class _CheckoutPageState extends State<CheckoutPage> {
         ),
       );
 }
+class AddVegetablePage extends StatefulWidget {
+  const AddVegetablePage({super.key});
 
+  @override
+  State<AddVegetablePage> createState() => _AddVegetablePageState();
+}
+
+class _AddVegetablePageState extends State<AddVegetablePage> {
+  final guController = TextEditingController();
+  final hiController = TextEditingController();
+  final enController = TextEditingController();
+  final priceController = TextEditingController();
+
+  @override
+  void dispose() {
+    guController.dispose();
+    hiController.dispose();
+    enController.dispose();
+    priceController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('નવી શાકભાજી ઉમેરો'),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            TextField(
+              controller: guController,
+              decoration: const InputDecoration(
+                labelText: 'ગુજરાતી નામ',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: hiController,
+              decoration: const InputDecoration(
+                labelText: 'हिंदी नाम',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: enController,
+              decoration: const InputDecoration(
+                labelText: 'English Name',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: priceController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'ભાવ (₹)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 class AdminDemoPage extends StatefulWidget {
   const AdminDemoPage({super.key});
 
@@ -629,14 +698,20 @@ class _AdminDemoPageState extends State<AdminDemoPage> {
       ),
      const SizedBox(height: 20),
      ElevatedButton.icon(
-      onPressed: () {},
-      icon: const Icon(Icons.add),
-      label: const Text('નવી શાકભાજી ઉમેરો'),
-    ),
-  ],
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AddVegetablePage(),
+      ),
+    );
+  },
+  icon: const Icon(Icons.add),
+    label: const Text('નવી શાકભાજી ઉમેરો'),
 ),
+    ],
+  ),
 ),
-  );
+    );
+  }
 }
-}
-
