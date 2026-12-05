@@ -609,13 +609,94 @@ class _AddVegetablePageState extends State<AddVegetablePage> {
 
             const SizedBox(height: 20),
 
+            
             ElevatedButton(
               onPressed: uploading
                   ? null
                   : () async {
-                      // આગળ Firebase માં સેવ કરવાની પ્રક્રિયા ઉમેરીશું
+                      if (guController.text.trim().isEmpty ||
+                          hiController.text.trim().isEmpty ||
+                          enController.text.trim().isEmpty ||
+                          priceController.text.trim().isEmpty ||
+                          selectedImage == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'બધી માહિતી ભરો અને ફોટો પસંદ કરો.',
+                            ),
+                          ),
+                        );
+                        return;
+                      }
+
+                      final price = int.tryParse(
+                        priceController.text.trim(),
+                      );
+
+                      if (price == null || price <= 0) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('યોગ્ય ભાવ લખો.'),
+                          ),
+                        );
+                        return;
+                      }
+
+                      setState(() {
+                        uploading = true;
+                      });
+
+                      try {
+                        final imageUrl =
+                            await uploadVegetableImage(selectedImage!);
+
+                        await FirebaseFirestore.instance
+                            .collection('vegetables')
+                            .add({
+                          'gu': guController.text.trim(),
+                          'hi': hiController.text.trim(),
+                          'en': enController.text.trim(),
+                          'price': price,
+                          'imageUrl': imageUrl,
+                          'available': true,
+                          'createdAt': FieldValue.serverTimestamp(),
+                        });
+
+                        if (!mounted) return;
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('શાકભાજી સફળતાપૂર્વક સેવ થઈ ગઈ!'),
+                          ),
+                        );
+
+                        guController.clear();
+                        hiController.clear();
+                        enController.clear();
+                        priceController.clear();
+
+                        setState(() {
+                          selectedImage = null;
+                        });
+                      } catch (e) {
+                        if (!mounted) return;
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('ભૂલ: $e'),
+                          ),
+                        );
+                      } finally {
+                        if (mounted) {
+                          setState(() {
+                            uploading = false;
+                          });
+                        }
+                      }
                     },
-              child: const Text('શાકભાજી સેવ કરો'),
+              child: Text(
+                uploading ? 'સેવ થઈ રહ્યું છે...' : 'શાકભાજી સેવ કરો',
+              ),
             ),
           ],
         ),
