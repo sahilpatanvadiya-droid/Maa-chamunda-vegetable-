@@ -954,6 +954,15 @@ ElevatedButton.icon(
 class AdminOrdersPage extends StatelessWidget {
   const AdminOrdersPage({super.key});
 
+  static const List<String> statuses = [
+    'New',
+    'Accepted',
+    'Preparing',
+    'Out for delivery',
+    'Completed',
+    'Cancelled',
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -990,21 +999,73 @@ class AdminOrdersPage extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             itemCount: orders.length,
             itemBuilder: (context, index) {
-              final order = orders[index].data()
-                  as Map<String, dynamic>;
+              final doc = orders[index];
+              final order = doc.data() as Map<String, dynamic>;
+              final currentStatus =
+                  order['status']?.toString() ?? 'New';
 
               return Card(
-                child: ListTile(
-                  title: Text(
-                    order['customerName'] ?? 'ગ્રાહક',
+                margin: const EdgeInsets.only(bottom: 14),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        order['customerName'] ?? 'ગ્રાહક',
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text('મોબાઇલ: ${order['phone'] ?? ''}'),
+                      Text('સરનામું: ${order['address'] ?? ''}'),
+                      Text('કુલ રકમ: ₹${order['total'] ?? 0}'),
+                      Text('ચુકવણી: ${order['payment'] ?? ''}'),
+                      const Divider(),
+                      const Text(
+                        'ઓર્ડરની સ્થિતિ બદલો:',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<String>(
+                        value: statuses.contains(currentStatus)
+                            ? currentStatus
+                            : 'New',
+                        isExpanded: true,
+                        items: statuses.map((status) {
+                          return DropdownMenuItem(
+                            value: status,
+                            child: Text(status),
+                          );
+                        }).toList(),
+                        onChanged: (newStatus) async {
+                          if (newStatus == null) return;
+
+                          try {
+                            await doc.reference.update({
+                              'status': newStatus,
+                            });
+
+                            if (!context.mounted) return;
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('ઓર્ડરની સ્થિતિ બદલાઈ ગઈ!'),
+                              ),
+                            );
+                          } catch (e) {
+                            if (!context.mounted) return;
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('ભૂલ: $e')),
+                            );
+                          }
+                        },
+                      ),
+                    ],
                   ),
-                  subtitle: Text(
-                    'મોબાઇલ: ${order['phone'] ?? ''}\n'
-                    'સરનામું: ${order['address'] ?? ''}\n'
-                    'કુલ: ₹${order['total'] ?? 0}\n'
-                    'સ્થિતિ: ${order['status'] ?? 'New'}',
-                  ),
-                  isThreeLine: true,
                 ),
               );
             },
