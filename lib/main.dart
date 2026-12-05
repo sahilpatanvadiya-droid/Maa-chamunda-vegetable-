@@ -931,9 +931,38 @@ class _AdminDemoPageState extends State<AdminDemoPage> {
   icon: const Icon(Icons.add),
     label: const Text('નવી શાકભાજી ઉમેરો'),
 ),
+      const SizedBox(height: 12),
+
+ElevatedButton.icon(
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AdminOrdersPage(),
+      ),
+    );
+  },
+  icon: const Icon(Icons.receipt_long),
+  label: const Text('ગ્રાહકના ઓર્ડર જુઓ'),
+),
     ],
   ),
 ),
+    );
+  }
+}
+class AdminOrdersPage extends StatelessWidget {
+  const AdminOrdersPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('ગ્રાહકના ઓર્ડર'),
+      ),
+      body: const Center(
+        child: Text('ઓર્ડર લોડ થઈ રહ્યા છે...'),
+      ),
     );
   }
 }
