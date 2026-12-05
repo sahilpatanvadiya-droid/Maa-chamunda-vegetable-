@@ -400,7 +400,18 @@ else
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => CheckoutPage(subtotal: subtotal),
+                builder: (_) => CheckoutPage(
+  subtotal: subtotal,
+  items: chosen.map((p) => {
+    'vegetableId': p.id,
+    'gu': p.gu,
+    'hi': p.hi,
+    'en': p.en,
+    'price': p.price,
+    'quantity': cart[p.id] ?? 0,
+    'imageUrl': p.imageUrl,
+  }).toList(),
+),
               ),
             ),
             child: Text(t('ઓર્ડર આગળ વધારો', 'आगे बढ़ें', 'Continue to checkout')),
@@ -423,7 +434,13 @@ else
 
 class CheckoutPage extends StatefulWidget {
   final int subtotal;
-  const CheckoutPage({super.key, required this.subtotal});
+  final List<Map<String, dynamic>> items;
+
+  const CheckoutPage({
+    super.key,
+    required this.subtotal,
+    required this.items,
+  });
 
   @override
   State<CheckoutPage> createState() => _CheckoutPageState();
@@ -450,6 +467,37 @@ class _CheckoutPageState extends State<CheckoutPage> {
     distance.dispose();
     super.dispose();
   }
+    Future<void> placeOrder() async {
+    try {
+      await FirebaseFirestore.instance.collection('orders').add({
+        'customerName': name.text.trim(),
+        'phone': phone.text.trim(),
+        'address': address.text.trim(),
+        'distanceKm': km,
+        'items': widget.items,
+        'subtotal': widget.subtotal,
+        'deliveryFee': deliveryFee,
+        'total': widget.subtotal + deliveryFee,
+        'payment': payment,
+        'status': 'New',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ઓર્ડર સફળતાપૂર્વક નોંધાયો!')),
+      );
+
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ઓર્ડર નોંધવામાં ભૂલ: $e')),
+      );
+    }
+    }
   
   @override
   Widget build(BuildContext context) {
@@ -516,34 +564,22 @@ class _CheckoutPageState extends State<CheckoutPage> {
           _line('Total', '₹$total', bold: true),
           const SizedBox(height: 14),
           FilledButton(
-            onPressed: () {
-              if (name.text.trim().isEmpty ||
-                  phone.text.trim().length != 10 ||
-                  address.text.trim().isEmpty ||
-                  km <= 0) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                      content: Text('Please enter valid delivery details.')),
-                );
-                return;
-              }
-              showDialog(
-                context: context,
-                builder: (_) => AlertDialog(
-                  title: const Text('Demo checkout'),
-                  content: Text(
-                    'Details validated. This starter app does not send a live order yet.\n\nPayment: $payment\nTotal: ₹$total',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('OK'),
-                    )
-                  ],
-                ),
-              );
-            },
-            child: const Text('Place demo order'),
+            onPressed: () async {
+  if (name.text.trim().isEmpty ||
+      phone.text.trim().length != 10 ||
+      address.text.trim().isEmpty ||
+      km <= 0) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Please enter valid delivery details.'),
+      ),
+    );
+    return;
+  }
+
+  await placeOrder();
+},
+            child: const Text('Place order'),
           ),
           const SizedBox(height: 8),
           const Text(
