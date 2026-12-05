@@ -69,18 +69,9 @@ class Vegetable {
   final String en;
   final String emoji;
   final int price;
-  const Vegetable(this.id, this.gu, this.hi, this.en, this.emoji, this.price);
+  final String imageUrl;
+  const Vegetable(this.id, this.gu, this.hi, this.en, this.emoji, this.price,this.imageUrl);
 }
-
-const vegetables = <Vegetable>[
-  Vegetable('tomato', 'ટામેટાં', 'टमाटर', 'Tomato', '🍅', 30),
-  Vegetable('potato', 'બટાકા', 'आलू', 'Potato', '🥔', 25),
-  Vegetable('onion', 'ડુંગળી', 'प्याज', 'Onion', '🧅', 35),
-  Vegetable('cabbage', 'કોબીજ', 'पत्तागोभी', 'Cabbage', '🥬', 30),
-  Vegetable('chilli', 'લીલા મરચાં', 'हरी मिर्च', 'Green chilli', '🌶️', 40),
-  Vegetable('coriander', 'કોથમીર', 'धनिया', 'Coriander', '🌿', 20),
-];
-
 class ShopHomePage extends StatefulWidget {
   const ShopHomePage({super.key});
 
@@ -90,6 +81,53 @@ class ShopHomePage extends StatefulWidget {
 
 class _ShopHomePageState extends State<ShopHomePage> {
   final Map<String, int> cart = {};
+  List<Vegetable> vegetables = [];
+  bool loadingVegetables = true;
+
+@override
+void initState() {
+  super.initState();
+  loadVegetables();
+}
+  Future<void> loadVegetables() async {
+  try {
+    final snapshot = await FirebaseFirestore.instance
+        .collection('vegetables')
+        .where('available', isEqualTo: true)
+        .get();
+
+    final loaded = snapshot.docs.map((doc) {
+      final data = doc.data();
+
+      return Vegetable(
+        doc.id,
+        data['gu']?.toString() ?? '',
+        data['hi']?.toString() ?? '',
+        data['en']?.toString() ?? '',
+        '🥬',
+        (data['price'] as num?)?.toInt() ?? 0,
+        data['imageUrl']?.toString() ?? '',
+      );
+    }).toList();
+
+    if (!mounted) return;
+
+    setState(() {
+      vegetables = loaded;
+      loadingVegetables = false;
+    });
+  } catch (e) {
+    if (!mounted) return;
+
+    setState(() {
+      loadingVegetables = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('શાકભાજી લાવવામાં ભૂલ: $e')),
+    );
+  }
+  }
   String language = 'ગુજરાતી';
   int selectedTab = 0;
 
@@ -208,7 +246,17 @@ class _ShopHomePageState extends State<ShopHomePage> {
         Text(t('શાકભાજી પસંદ કરો', 'सब्ज़ियाँ चुनें', 'Choose vegetables'),
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
-        GridView.builder(
+
+if (loadingVegetables)
+  const Center(
+    child: CircularProgressIndicator(),
+  )
+else if (vegetables.isEmpty)
+  const Center(
+    child: Text('હાલમાં કોઈ શાકભાજી ઉપલબ્ધ નથી.'),
+  )
+else
+  GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: vegetables.length,
@@ -239,11 +287,24 @@ class _ShopHomePageState extends State<ShopHomePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Center(
-                        child: Text(p.emoji,
-                            style: const TextStyle(fontSize: 54)),
-                      ),
-                    ),
+  child: Center(
+    child: p.imageUrl.isNotEmpty
+        ? Image.network(
+            p.imageUrl,
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stackTrace) {
+              return Text(
+                p.emoji,
+                style: const TextStyle(fontSize: 54),
+              );
+            },
+          )
+        : Text(
+            p.emoji,
+            style: const TextStyle(fontSize: 54),
+          ),
+  ),
+), 
                     Text(name,
                         style: const TextStyle(
                             fontSize: 17, fontWeight: FontWeight.w600)),
@@ -389,7 +450,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     distance.dispose();
     super.dispose();
   }
-
+  
   @override
   Widget build(BuildContext context) {
     final total = widget.subtotal + deliveryFee;
