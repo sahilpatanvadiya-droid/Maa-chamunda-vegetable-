@@ -960,8 +960,56 @@ class AdminOrdersPage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('ગ્રાહકના ઓર્ડર'),
       ),
-      body: const Center(
-        child: Text('ઓર્ડર લોડ થઈ રહ્યા છે...'),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('orders')
+            .orderBy('createdAt', descending: true)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          if (snapshot.hasError) {
+            return Center(
+              child: Text('ભૂલ: ${snapshot.error}'),
+            );
+          }
+
+          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+            return const Center(
+              child: Text('હજુ કોઈ ઓર્ડર આવ્યો નથી.'),
+            );
+          }
+
+          final orders = snapshot.data!.docs;
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(12),
+            itemCount: orders.length,
+            itemBuilder: (context, index) {
+              final order = orders[index].data()
+                  as Map<String, dynamic>;
+
+              return Card(
+                child: ListTile(
+                  title: Text(
+                    order['customerName'] ?? 'ગ્રાહક',
+                  ),
+                  subtitle: Text(
+                    'મોબાઇલ: ${order['phone'] ?? ''}\n'
+                    'સરનામું: ${order['address'] ?? ''}\n'
+                    'કુલ: ₹${order['total'] ?? 0}\n'
+                    'સ્થિતિ: ${order['status'] ?? 'New'}',
+                  ),
+                  isThreeLine: true,
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
