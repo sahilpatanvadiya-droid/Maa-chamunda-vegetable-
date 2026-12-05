@@ -469,27 +469,47 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
     Future<void> placeOrder() async {
     try {
-      await FirebaseFirestore.instance.collection('orders').add({
-        'customerName': name.text.trim(),
-        'phone': phone.text.trim(),
-        'address': address.text.trim(),
-        'distanceKm': km,
-        'items': widget.items,
-        'subtotal': widget.subtotal,
-        'deliveryFee': deliveryFee,
-        'total': widget.subtotal + deliveryFee,
-        'payment': payment,
-        'status': 'New',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      final orderRef =
+    FirebaseFirestore.instance.collection('orders').doc();
 
+final trackingId = orderRef.id.substring(0, 8).toUpperCase();
+
+await orderRef.set({
+  'trackingId': trackingId,
+  'customerName': name.text.trim(),
+  'phone': phone.text.trim(),
+  'address': address.text.trim(),
+  'distanceKm': km,
+  'items': widget.items,
+  'subtotal': widget.subtotal,
+  'deliveryFee': deliveryFee,
+  'total': widget.subtotal + deliveryFee,
+  'payment': payment,
+  'status': 'New',
+  'createdAt': FieldValue.serverTimestamp(),
+});
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ઓર્ડર સફળતાપૂર્વક નોંધાયો!')),
-      );
+await showDialog<void>(
+  context: context,
+  barrierDismissible: false,
+  builder: (dialogContext) => AlertDialog(
+    title: const Text('ઓર્ડર સફળતાપૂર્વક નોંધાયો!'),
+    content: Text(
+      'તમારો Tracking ID:\n$trackingId\n\nઆ ID સાચવી રાખજો.',
+      style: const TextStyle(fontSize: 18),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(dialogContext),
+        child: const Text('બરાબર'),
+      ),
+    ],
+  ),
+);
 
-      Navigator.pop(context);
+if (!mounted) return;
+Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
 
