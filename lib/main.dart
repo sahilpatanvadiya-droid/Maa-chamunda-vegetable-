@@ -1132,17 +1132,20 @@ class _OrderTrackingPageState extends State<OrderTrackingPage> {
   String message = '';
 
   Future<void> sendOtp() async {
-    final phone = phoneController.text.trim();
+    final phoneInput = phoneController.text.trim();
+final phone = phoneInput.startsWith('+91')
+    ? phoneInput
+    : '+91$phoneInput';
 
-    if (phone.isEmpty) {
-      setState(() => message = 'મોબાઇલ નંબર લખો.');
-      return;
-    }
+if (!RegExp(r'^\+91[0-9]{10}$').hasMatch(phone)) {
+  setState(() => message = 'યોગ્ય 10 અંકનો મોબાઇલ નંબર લખો.');
+  return;
+}
 
-    setState(() {
-      loading = true;
-      message = '';
-    });
+setState(() {
+  loading = true;
+  message = '';
+});
 
     try {
       await FirebaseAuth.instance.verifyPhoneNumber(
