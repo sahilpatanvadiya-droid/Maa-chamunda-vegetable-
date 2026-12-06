@@ -415,6 +415,7 @@ else
               MaterialPageRoute(
                 builder: (_) => CheckoutPage(
   subtotal: subtotal,
+  customerPhone: '',
   items: chosen.map((p) => {
     'vegetableId': p.id,
     'gu': p.gu,
@@ -447,11 +448,13 @@ else
 
 class CheckoutPage extends StatefulWidget {
   final int subtotal;
+  final String customerPhone;
   final List<Map<String, dynamic>> items;
 
   const CheckoutPage({
     super.key,
     required this.subtotal,
+    required this.customerPhone,
     required this.items,
   });
 
