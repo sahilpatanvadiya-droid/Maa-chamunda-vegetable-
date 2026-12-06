@@ -243,6 +243,14 @@ void initState() {
           ),
         ),
         const SizedBox(height: 18),
+        FilledButton.icon(
+  onPressed: () {
+    // Order tracking page
+  },
+  icon: const Icon(Icons.local_shipping_outlined),
+  label: const Text('મારો ઓર્ડર ટ્રેક કરો'),
+),
+const SizedBox(height: 18),
         Text(t('શાકભાજી પસંદ કરો', 'सब्ज़ियाँ चुनें', 'Choose vegetables'),
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
