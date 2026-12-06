@@ -494,6 +494,7 @@ await orderRef.set({
   'trackingId': trackingId,
   'customerName': name.text.trim(),
   'phone': phone.text.trim(),
+  'phoneE164': '+91${phone.text.trim()}',
   'address': address.text.trim(),
   'distanceKm': km,
   'items': widget.items,
