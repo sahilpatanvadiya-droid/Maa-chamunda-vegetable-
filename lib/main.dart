@@ -1239,7 +1239,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage> {
       final result = await FirebaseFirestore.instance
           .collection('orders')
           .where('trackingId', isEqualTo: trackingId)
-          .where('phone', isEqualTo: verifiedPhone)
+          .where('phoneE164', isEqualTo: verifiedPhone)
           .limit(1)
           .get();
 
