@@ -8,9 +8,24 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-void main() async {
+late final FirebaseApp adminFirebaseApp;
+late final FirebaseAuth adminAuth;
+late final FirebaseFirestore adminFirestore;
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   await Firebase.initializeApp();
+
+  adminFirebaseApp = await Firebase.initializeApp(
+    name: 'adminApp',
+    options: Firebase.app().options,
+  );
+
+  adminAuth = FirebaseAuth.instanceFor(app: adminFirebaseApp);
+  adminFirestore =
+      FirebaseFirestore.instanceFor(app: adminFirebaseApp);
+
   runApp(const MaaChamundaApp());
 }
 Future<XFile?> pickVegetableImage() async {
@@ -785,7 +800,7 @@ class _AddVegetablePageState extends State<AddVegetablePage> {
                         final imageUrl =
                             await uploadVegetableImage(selectedImage!);
 
-                        await FirebaseFirestore.instance
+                        await adminFirestore
                             .collection('vegetables')
                             .add({
                           'gu': guController.text.trim(),
@@ -860,7 +875,7 @@ class _AdminDemoPageState extends State<AdminDemoPage> {
     });
 
     try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
+      await adminAuth.signInWithEmailAndPassword(
         email: emailController.text.trim(),
         password: passwordController.text,
       );
@@ -890,7 +905,7 @@ class _AdminDemoPageState extends State<AdminDemoPage> {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = adminAuth.currentUser;
 
     if (user == null) {
       return Scaffold(
@@ -939,7 +954,7 @@ class _AdminDemoPageState extends State<AdminDemoPage> {
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () async {
-              await FirebaseAuth.instance.signOut();
+              await adminAuth.signOut();
               if (mounted) setState(() {});
             },
           ),
@@ -1002,22 +1017,34 @@ class AdminOrdersPage extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('ગ્રાહકના ઓર્ડર'),
-      ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('orders')
-            .orderBy('createdAt', descending: true)
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
-          }
+Widget build(BuildContext context) {
+  return Scaffold(
+    appBar: AppBar(
+      title: const Text('ગ્રાહકના ઓર્ડર'),
+    ),
+    body: StreamBuilder<QuerySnapshot>(
+      stream: adminFirestore
+          .collection('orders')
+          .orderBy('createdAt', descending: true)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Text('ભૂલ: ${snapshot.error}'),
+          );
+        }
+
+        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+          return const Center(
+            child: Text('હજુ કોઈ ઓર્ડર આવ્યો નથી.'),
+          );
+        }
 
           if (snapshot.hasError) {
             return Center(
