@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:async';
 
 late final FirebaseApp adminFirebaseApp;
 late final FirebaseAuth adminAuth;
@@ -100,49 +101,61 @@ class _ShopHomePageState extends State<ShopHomePage> {
   List<Vegetable> vegetables = [];
   bool loadingVegetables = true;
 
-@override
-void initState() {
-  super.initState();
-  loadVegetables();
-}
-  Future<void> loadVegetables() async {
-  try {
-    final snapshot = await FirebaseFirestore.instance
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>?
+      vegetableSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    listenToVegetables();
+  }
+
+  @override
+  void dispose() {
+    vegetableSubscription?.cancel();
+    super.dispose();
+  }
+
+  void listenToVegetables() {
+    vegetableSubscription = FirebaseFirestore.instance
         .collection('vegetables')
         .where('available', isEqualTo: true)
-        .get();
+        .snapshots()
+        .listen(
+      (snapshot) {
+        final loaded = snapshot.docs.map((doc) {
+          final data = doc.data();
 
-    final loaded = snapshot.docs.map((doc) {
-      final data = doc.data();
+          return Vegetable(
+            doc.id,
+            data['gu']?.toString() ?? '',
+            data['hi']?.toString() ?? '',
+            data['en']?.toString() ?? '',
+            '🥬',
+            (data['price'] as num?)?.toInt() ?? 0,
+            data['imageUrl']?.toString() ?? '',
+          );
+        }).toList();
 
-      return Vegetable(
-        doc.id,
-        data['gu']?.toString() ?? '',
-        data['hi']?.toString() ?? '',
-        data['en']?.toString() ?? '',
-        '🥬',
-        (data['price'] as num?)?.toInt() ?? 0,
-        data['imageUrl']?.toString() ?? '',
-      );
-    }).toList();
+        if (!mounted) return;
 
-    if (!mounted) return;
+        setState(() {
+          vegetables = loaded;
+          loadingVegetables = false;
+        });
+      },
+      onError: (error) {
+        if (!mounted) return;
 
-    setState(() {
-      vegetables = loaded;
-      loadingVegetables = false;
-    });
-  } catch (e) {
-    if (!mounted) return;
+        setState(() {
+          loadingVegetables = false;
+        });
 
-    setState(() {
-      loadingVegetables = false;
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('શાકભાજી લાવવામાં ભૂલ: $e')),
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('શાકભાજી લાવવામાં ભૂલ: $error')),
+        );
+      },
     );
-  }
   }
   String language = 'ગુજરાતી';
   int selectedTab = 0;
