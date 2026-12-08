@@ -85,9 +85,22 @@ class Vegetable {
   final String hi;
   final String en;
   final String emoji;
-  final int price;
+  final int price250;
+  final int price500;
+  final int price1kg;
   final String imageUrl;
-  const Vegetable(this.id, this.gu, this.hi, this.en, this.emoji, this.price,this.imageUrl);
+
+  const Vegetable(
+    this.id,
+    this.gu,
+    this.hi,
+    this.en,
+    this.emoji,
+    this.price250,
+    this.price500,
+    this.price1kg,
+    this.imageUrl,
+  );
 }
 class ShopHomePage extends StatefulWidget {
   const ShopHomePage({super.key});
@@ -98,6 +111,7 @@ class ShopHomePage extends StatefulWidget {
 
 class _ShopHomePageState extends State<ShopHomePage> {
   final Map<String, int> cart = {};
+  final Map<String, String> selectedWeights = {};
   List<Vegetable> vegetables = [];
   bool loadingVegetables = true;
 
@@ -132,7 +146,9 @@ class _ShopHomePageState extends State<ShopHomePage> {
             data['hi']?.toString() ?? '',
             data['en']?.toString() ?? '',
             '🥬',
-            (data['price'] as num?)?.toInt() ?? 0,
+            (data['price250'] as num?)?.toInt() ?? 0,
+            (data['price500'] as num?)?.toInt() ?? 0,
+            (data['price1kg'] as num?)?.toInt() ?? 0,
             data['imageUrl']?.toString() ?? '',
           );
         }).toList();
@@ -166,20 +182,37 @@ class _ShopHomePageState extends State<ShopHomePage> {
     return gu;
   }
 
-  int get itemCount => cart.values.fold(0, (a, b) => a + b);
-  int get subtotal => vegetables.fold(
-      0, (sum, p) => sum + p.price * (cart[p.id] ?? 0));
+int get itemCount => cart.values.fold(0, (sum, qty) => sum + qty);
 
-  void changeQty(Vegetable p, int delta) {
+int priceFor(Vegetable p, String weight) {
+  if (weight == '250g') return p.price250;
+  if (weight == '500g') return p.price500;
+  return p.price1kg;
+}
+
+int get subtotal => cart.entries.fold(
+  0,
+  (sum, entry) {
+    final p = vegetables.firstWhere(
+      (v) => v.id == entry.key.split('_').first,
+    );
+    final weight = entry.key.split('_').last;
+    return sum + priceFor(p, weight) * entry.value;
+  },
+);
+  
+  void changeQty(Vegetable p, String weight, int delta) {
     setState(() {
-      final next = (cart[p.id] ?? 0) + delta;
-      if (next <= 0) {
-        cart.remove(p.id);
-      } else {
-        cart[p.id] = next;
-      }
-    });
-  }
+      final key = '${p.id}_$weight';
+final next = (cart[key] ?? 0) + delta;
+
+if (next <= 0) {
+  cart.remove(key);
+} else {
+  cart[key] = next;
+}
+   });
+   }
 
   @override
   Widget build(BuildContext context) {
@@ -310,7 +343,8 @@ else
           ),
           itemBuilder: (context, i) {
             final p = vegetables[i];
-            final qty = cart[p.id] ?? 0;
+            final selectedWeight = selectedWeights[p.id] ?? '1kg';
+            final qty = cart['${p.id}_$selectedWeight'] ?? 0;
             final name = language == 'हिन्दी'
                 ? p.hi
                 : language == 'English'
@@ -350,14 +384,32 @@ else
                     Text(name,
                         style: const TextStyle(
                             fontSize: 17, fontWeight: FontWeight.w600)),
-                    Text('₹${p.price} / kg',
-                        style: TextStyle(color: Colors.grey.shade700)),
+                    DropdownButton<String>(
+  value: selectedWeight,
+  isExpanded: true,
+  items: const [
+    DropdownMenuItem(value: '250g', child: Text('250 ગ્રામ')),
+    DropdownMenuItem(value: '500g', child: Text('500 ગ્રામ')),
+    DropdownMenuItem(value: '1kg', child: Text('1 કિલો')),
+  ],
+  onChanged: (value) {
+    if (value != null) {
+      setState(() {
+        selectedWeights[p.id] = value;
+      });
+    }
+  },
+),
+Text(
+  '₹${priceFor(p, selectedWeight)}',
+  style: TextStyle(color: Colors.grey.shade700),
+),
                     const SizedBox(height: 7),
                     if (qty == 0)
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton.tonal(
-                          onPressed: () => changeQty(p, 1),
+                          onPressed: () => changeQty(p, selectedWeight, 1),
                           child: Text(t('ઉમેરો +', 'जोड़ें +', 'Add +')),
                         ),
                       )
@@ -367,7 +419,7 @@ else
                         children: [
                           IconButton.filledTonal(
                             visualDensity: VisualDensity.compact,
-                            onPressed: () => changeQty(p, -1),
+                            onPressed: () => changeQty(p, selectedWeight, -1),
                             icon: const Icon(Icons.remove),
                           ),
                           Text('$qty',
@@ -375,7 +427,7 @@ else
                                   const TextStyle(fontWeight: FontWeight.bold)),
                           IconButton.filled(
                             visualDensity: VisualDensity.compact,
-                            onPressed: () => changeQty(p, 1),
+                            onPressed: () => changeQty(p, selectedWeight, 1),
                             icon: const Icon(Icons.add),
                           ),
                         ],
@@ -391,88 +443,131 @@ else
   }
 
   Widget _buildCart() {
-    final chosen =
-        vegetables.where((p) => (cart[p.id] ?? 0) > 0).toList();
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text(t('તમારી ટોપલી', 'आपकी टोकरी', 'Your basket'),
-            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 12),
-        if (chosen.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 50),
-            child: Center(
-              child: Text(t('તમારી ટોપલી ખાલી છે', 'आपकी टोकरी खाली है',
-                  'Your basket is empty')),
-            ),
-          ),
-        ...chosen.map((p) => Card(
-              color: Colors.white,
-              elevation: 0,
-              child: ListTile(
-                leading:
-                    Text(p.emoji, style: const TextStyle(fontSize: 30)),
-                title: Text(language == 'हिन्दी'
-                    ? p.hi
-                    : language == 'English'
-                        ? p.en
-                        : p.gu),
-                subtitle: Text('₹${p.price} × ${cart[p.id]}'),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                        onPressed: () => changeQty(p, -1),
-                        icon: const Icon(Icons.remove_circle_outline)),
-                    Text('${cart[p.id]}'),
-                    IconButton(
-                        onPressed: () => changeQty(p, 1),
-                        icon: const Icon(Icons.add_circle_outline)),
-                  ],
-                ),
-              ),
-            )),
-        if (chosen.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _summaryRow(t('શાકભાજીનો કુલ', 'सब्ज़ियों का कुल', 'Subtotal'),
-              '₹$subtotal'),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => CheckoutPage(
-  subtotal: subtotal,
-  customerPhone: '',
-  items: chosen.map((p) => {
-    'vegetableId': p.id,
-    'gu': p.gu,
-    'hi': p.hi,
-    'en': p.en,
-    'price': p.price,
-    'quantity': cart[p.id] ?? 0,
-    'imageUrl': p.imageUrl,
-  }).toList(),
-),
-              ),
-            ),
-            child: Text(t('ઓર્ડર આગળ વધારો', 'आगे बढ़ें', 'Continue to checkout')),
-          ),
-        ],
-      ],
-    );
-  }
+    final chosen = cart.entries
+    .where((entry) => entry.value > 0)
+    .toList();
 
-  Widget _summaryRow(String label, String value) => Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label),
-          Text(value,
-              style:
-                  const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-        ],
+return ListView(
+  padding: const EdgeInsets.all(16),
+  children: [
+    Text(
+      t('તમારી ટોપલી', 'आपकी टोकरी', 'Your basket'),
+      style: const TextStyle(
+        fontSize: 21,
+        fontWeight: FontWeight.bold,
+      ),
+    ),
+    const SizedBox(height: 12),
+
+    if (chosen.isEmpty)
+      Padding(
+        padding: const EdgeInsets.only(top: 50),
+        child: Center(
+          child: Text(
+            t('તમારી ટોપલી ખાલી છે', 'आपकी टोकरी खाली है',
+                'Your basket is empty'),
+          ),
+        ),
+      ),
+
+    ...chosen.map((entry) {
+  final p = vegetables.firstWhere(
+    (v) => v.id == entry.key.split('_').first,
+  );
+  final weight = entry.key.split('_').last;
+  final qty = entry.value;
+
+      return Card(
+        color: Colors.white,
+        elevation: 0,
+        child: ListTile(
+          leading: Text(
+            p.emoji,
+            style: const TextStyle(fontSize: 30),
+          ),
+          title: Text(
+            language == 'हिन्दी'
+                ? p.hi
+                : language == 'English'
+                    ? p.en
+                    : p.gu,
+          ),
+          subtitle: Text('$weight • ₹${priceFor(p, weight)} × $qty'),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                onPressed: () => changeQty(p, weight, -1),
+                icon: const Icon(Icons.remove_circle_outline),
+              ),
+              Text('$qty'),
+              IconButton(
+                onPressed: () => changeQty(p, weight, 1),
+                icon: const Icon(Icons.add_circle_outline),
+              ),
+            ],
+          ),
+        ),
       );
+    }),
+
+    if (chosen.isNotEmpty) ...[
+      const SizedBox(height: 12),
+      _summaryRow(
+        t('શાકભાજીનો કુલ', 'सब्ज़ियों का कुल', 'Subtotal'),
+        '₹$subtotal',
+      ),
+      const SizedBox(height: 12),
+      FilledButton(
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => CheckoutPage(
+              subtotal: subtotal,
+              customerPhone: '',
+              items: chosen.map((entry) {
+  final p = vegetables.firstWhere(
+    (v) => v.id == entry.key.split('_').first,
+  );
+  final weight = entry.key.split('_').last;
+  final qty = entry.value;
+
+  return {
+                'vegetableId': p.id,
+                'gu': p.gu,
+                'hi': p.hi,
+                'en': p.en,
+                'weight': weight,
+                'price': priceFor(p, weight),
+                'quantity': qty,
+                'imageUrl': p.imageUrl,
+              };
+              }).toList(),
+            ),
+          ),
+        ),
+        child: Text(
+          t('ઓર્ડર આગળ વધારો', 'आगे बढ़ें', 'Continue to checkout'),
+        ),
+      ),
+    ],
+  ],
+);
+}
+
+Widget _summaryRow(String label, String value) => Row(
+  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  children: [
+    Text(label),
+    Text(
+      value,
+      style: const TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.bold,
+      ),
+    ),
+  ],
+);
 }
 
 class CheckoutPage extends StatefulWidget {
@@ -685,7 +780,9 @@ class _AddVegetablePageState extends State<AddVegetablePage> {
   final guController = TextEditingController();
   final hiController = TextEditingController();
   final enController = TextEditingController();
-  final priceController = TextEditingController();
+  final price250Controller = TextEditingController();
+  final price500Controller = TextEditingController();
+  final price1kgController = TextEditingController();
 
   XFile? selectedImage;
   bool uploading = false;
@@ -695,7 +792,9 @@ class _AddVegetablePageState extends State<AddVegetablePage> {
     guController.dispose();
     hiController.dispose();
     enController.dispose();
-    priceController.dispose();
+    price250Controller.dispose();
+    price500Controller.dispose();
+    price1kgController.dispose();
     super.dispose();
   }
 
@@ -761,106 +860,135 @@ class _AddVegetablePageState extends State<AddVegetablePage> {
 
             const SizedBox(height: 12),
 
-            TextField(
-              controller: priceController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'ભાવ (₹)',
-                border: OutlineInputBorder(),
-              ),
-            ),
+TextField(
+  controller: price250Controller,
+  keyboardType: TextInputType.number,
+  decoration: const InputDecoration(
+    labelText: '250 ગ્રામનો ભાવ (₹)',
+    border: OutlineInputBorder(),
+  ),
+),
+const SizedBox(height: 12),
+TextField(
+  controller: price500Controller,
+  keyboardType: TextInputType.number,
+  decoration: const InputDecoration(
+    labelText: '500 ગ્રામનો ભાવ (₹)',
+    border: OutlineInputBorder(),
+  ),
+),
+const SizedBox(height: 12),
+TextField(
+  controller: price1kgController,
+  keyboardType: TextInputType.number,
+  decoration: const InputDecoration(
+    labelText: '1 કિલોનો ભાવ (₹)',
+    border: OutlineInputBorder(),
+  ),
+),
 
             const SizedBox(height: 20),
 
             
             ElevatedButton(
-              onPressed: uploading
-                  ? null
-                  : () async {
-                      if (guController.text.trim().isEmpty ||
-                          hiController.text.trim().isEmpty ||
-                          enController.text.trim().isEmpty ||
-                          priceController.text.trim().isEmpty ||
-                          selectedImage == null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'બધી માહિતી ભરો અને ફોટો પસંદ કરો.',
-                            ),
-                          ),
-                        );
-                        return;
-                      }
-
-                      final price = int.tryParse(
-                        priceController.text.trim(),
-                      );
-
-                      if (price == null || price <= 0) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('યોગ્ય ભાવ લખો.'),
-                          ),
-                        );
-                        return;
-                      }
-
-                      setState(() {
-                        uploading = true;
-                      });
-
-                      try {
-                        final imageUrl =
-                            await uploadVegetableImage(selectedImage!);
-
-                        await adminFirestore
-                            .collection('vegetables')
-                            .add({
-                          'gu': guController.text.trim(),
-                          'hi': hiController.text.trim(),
-                          'en': enController.text.trim(),
-                          'price': price,
-                          'imageUrl': imageUrl,
-                          'available': true,
-                          'createdAt': FieldValue.serverTimestamp(),
-                        });
-
-                        if (!mounted) return;
-
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('શાકભાજી સફળતાપૂર્વક સેવ થઈ ગઈ!'),
-                          ),
-                        );
-
-                        guController.clear();
-                        hiController.clear();
-                        enController.clear();
-                        priceController.clear();
-
-                        setState(() {
-                          selectedImage = null;
-                        });
-                      } catch (e) {
-                        if (!mounted) return;
-
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('ભૂલ: $e'),
-                          ),
-                        );
-                      } finally {
-                        if (mounted) {
-                          setState(() {
-                            uploading = false;
-                          });
-                        }
-                      }
-                    },
-              child: Text(
-                uploading ? 'સેવ થઈ રહ્યું છે...' : 'શાકભાજી સેવ કરો',
+  onPressed: uploading
+      ? null
+      : () async {
+          if (guController.text.trim().isEmpty ||
+              hiController.text.trim().isEmpty ||
+              enController.text.trim().isEmpty ||
+              price250Controller.text.trim().isEmpty ||
+              price500Controller.text.trim().isEmpty ||
+              price1kgController.text.trim().isEmpty ||
+              selectedImage == null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('બધી માહિતી ભરો અને ફોટો પસંદ કરો.'),
               ),
-            ),
+            );
+            return;
+          }
+
+          final price250 =
+              int.tryParse(price250Controller.text.trim());
+          final price500 =
+              int.tryParse(price500Controller.text.trim());
+          final price1kg =
+              int.tryParse(price1kgController.text.trim());
+
+          if (price250 == null ||
+              price250 <= 0 ||
+              price500 == null ||
+              price500 <= 0 ||
+              price1kg == null ||
+              price1kg <= 0) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('ત્રણેય ભાવ યોગ્ય રીતે લખો.'),
+              ),
+            );
+            return;
+          }
+
+          setState(() {
+            uploading = true;
+          });
+
+          try {
+            final imageUrl =
+                await uploadVegetableImage(selectedImage!);
+
+            await adminFirestore
+                .collection('vegetables')
+                .add({
+              'gu': guController.text.trim(),
+              'hi': hiController.text.trim(),
+              'en': enController.text.trim(),
+              'price250': price250,
+              'price500': price500,
+              'price1kg': price1kg,
+              'price': price1kg,
+              'imageUrl': imageUrl,
+              'available': true,
+              'createdAt': FieldValue.serverTimestamp(),
+            });
+
+            if (!mounted) return;
+
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('શાકભાજી સફળતાપૂર્વક સેવ થઈ ગઈ!'),
+              ),
+            );
+
+            guController.clear();
+            hiController.clear();
+            enController.clear();
+            price250Controller.clear();
+            price500Controller.clear();
+            price1kgController.clear();
+
+            setState(() {
+              selectedImage = null;
+            });
+          } catch (e) {
+            if (!mounted) return;
+
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('ભૂલ: $e')),
+            );
+          } finally {
+            if (mounted) {
+              setState(() {
+                uploading = false;
+              });
+            }
+          }
+        },
+  child: Text(
+    uploading ? 'સેવ થઈ રહ્યું છે...' : 'શાકભાજી સેવ કરો',
+  ),
+),
           ],
         ),
       ),
@@ -869,7 +997,7 @@ class _AddVegetablePageState extends State<AddVegetablePage> {
 }
 class AdminDemoPage extends StatefulWidget {
   const AdminDemoPage({super.key});
-
+  
   @override
   State<AdminDemoPage> createState() => _AdminDemoPageState();
 }
