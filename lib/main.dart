@@ -481,10 +481,19 @@ return ListView(
         color: Colors.white,
         elevation: 0,
         child: ListTile(
-          leading: Text(
-            p.emoji,
-            style: const TextStyle(fontSize: 30),
-          ),
+          leading: SizedBox(
+  width: 50,
+  height: 50,
+  child: p.imageUrl.isNotEmpty
+      ? Image.network(
+          p.imageUrl,
+          fit: BoxFit.contain,
+          errorBuilder: (context, error, stackTrace) {
+            return Text(p.emoji);
+          },
+        )
+      : Text(p.emoji),
+),
           title: Text(
             language == 'हिन्दी'
                 ? p.hi
