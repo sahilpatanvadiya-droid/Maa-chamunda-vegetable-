@@ -1547,8 +1547,50 @@ class _OrderTrackingPageState
       ),
     );
   }
+  Future<void> cancelOrder(
+  Map<String, dynamic> order,
+) async {
+  final orderId = order['documentId']?.toString();
 
-  @override
+  if (orderId == null || orderId.isEmpty) return;
+
+  final status = order['status']?.toString();
+
+  if (status != 'New' && status != 'Accepted') {
+    return;
+  }
+
+  setState(() {
+    loading = true;
+    message = '';
+  });
+
+  try {
+    await FirebaseFirestore.instance
+        .collection('orders')
+        .doc(orderId)
+        .update({
+      'status': 'Cancelled',
+    });
+
+    await fetchMyOrders();
+
+    if (!mounted) return;
+
+    setState(() {
+      message = 'તમારો ઓર્ડર Cancel થઈ ગયો છે.';
+    });
+  } catch (e) {
+    if (!mounted) return;
+
+    setState(() {
+      loading = false;
+      message = 'ઓર્ડર Cancel થઈ શક્યો નથી: $e';
+    });
+  }
+}
+
+ @override
   void dispose() {
     phoneController.dispose();
     otpController.dispose();
@@ -1686,6 +1728,20 @@ class _OrderTrackingPageState
                         Text(
                           'કુલ રકમ: ₹${order['total'] ?? 0}',
                         ),
+                        if (status == 'New' || status == 'Accepted')
+  TextButton.icon(
+    onPressed: loading
+        ? null
+        : () => cancelOrder(order),
+    icon: const Icon(
+      Icons.cancel,
+      color: Colors.red,
+    ),
+    label: const Text(
+      'ઓર્ડર Cancel કરો',
+      style: TextStyle(color: Colors.red),
+    ),
+  ),
                       ],
                     ),
                   ),
