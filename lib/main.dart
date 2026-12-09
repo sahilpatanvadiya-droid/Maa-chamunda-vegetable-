@@ -84,6 +84,7 @@ class Vegetable {
   final String gu;
   final String hi;
   final String en;
+  final String category;
   final String emoji;
   final int price250;
   final int price500;
@@ -95,6 +96,7 @@ class Vegetable {
     this.gu,
     this.hi,
     this.en,
+    this.category,
     this.emoji,
     this.price250,
     this.price500,
@@ -145,6 +147,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
             data['gu']?.toString() ?? '',
             data['hi']?.toString() ?? '',
             data['en']?.toString() ?? '',
+            data['category']?.toString() ?? '',
             '🥬',
             (data['price250'] as num?)?.toInt() ?? 0,
             (data['price500'] as num?)?.toInt() ?? 0,
@@ -158,14 +161,17 @@ class _ShopHomePageState extends State<ShopHomePage> {
         setState(() {
           vegetables = loaded;
           loadingVegetables = false;
+          categories = [
+  'બધા',
+  ...loaded
+      .map((v) => v.category)
+      .where((c) => c.isNotEmpty)
+      .toSet()
+];
         });
       },
       onError: (error) {
         if (!mounted) return;
-
-        setState(() {
-          loadingVegetables = false;
-        });
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('શાકભાજી લાવવામાં ભૂલ: $error')),
@@ -175,6 +181,9 @@ class _ShopHomePageState extends State<ShopHomePage> {
   }
   String language = 'ગુજરાતી';
   int selectedTab = 0;
+  String selectedCategory = 'બધા';
+  String searchQuery = '';
+List<String> categories = ['બધા'];
 
   String t(String gu, String hi, String en) {
     if (language == 'हिन्दी') return hi;
@@ -321,6 +330,25 @@ const SizedBox(height: 18),
         Text(t('શાકભાજી પસંદ કરો', 'सब्ज़ियाँ चुनें', 'Choose vegetables'),
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
+        TextField(
+  decoration: InputDecoration(
+    hintText: t(
+      'શાકભાજી શોધો...',
+      'सब्ज़ियाँ खोजें...',
+      'Search vegetables...',
+    ),
+    prefixIcon: const Icon(Icons.search),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+    ),
+  ),
+  onChanged: (value) {
+    setState(() {
+      searchQuery = value;
+    });
+  },
+),
+const SizedBox(height: 12),
 
 if (loadingVegetables)
   const Center(
@@ -331,10 +359,28 @@ else if (vegetables.isEmpty)
     child: Text('હાલમાં કોઈ શાકભાજી ઉપલબ્ધ નથી.'),
   )
 else
-  GridView.builder(
+  Builder(
+    builder: (context) {
+      final filteredVegetables = vegetables.where((p) {
+        final name = language == 'हिन्दी'
+            ? p.hi
+            : language == 'English'
+                ? p.en
+                : p.gu;
+
+        final matchesSearch =
+            name.toLowerCase().contains(searchQuery.toLowerCase());
+
+        final matchesCategory = selectedCategory == 'બધા' ||
+            p.category == selectedCategory;
+
+        return matchesSearch && matchesCategory;
+      }).toList();
+
+      return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: vegetables.length,
+          itemCount: filteredVegetables.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
             mainAxisSpacing: 12,
@@ -342,7 +388,7 @@ else
             childAspectRatio: 0.92,
           ),
           itemBuilder: (context, i) {
-            final p = vegetables[i];
+            final p = filteredVegetables[i];
             final selectedWeight = selectedWeights[p.id] ?? '1kg';
             final qty = cart['${p.id}_$selectedWeight'] ?? 0;
             final name = language == 'हिन्दी'
@@ -428,7 +474,7 @@ Text(
                           IconButton.filled(
                             visualDensity: VisualDensity.compact,
                             onPressed: () => changeQty(p, selectedWeight, 1),
-                            icon: const Icon(Icons.add),
+                              icon: const Icon(Icons.add),
                           ),
                         ],
                       ),
@@ -438,6 +484,9 @@ Text(
             );
           },
         ),
+      );
+    },
+  ),
       ],
     );
   }
@@ -792,6 +841,7 @@ class _AddVegetablePageState extends State<AddVegetablePage> {
   final price250Controller = TextEditingController();
   final price500Controller = TextEditingController();
   final price1kgController = TextEditingController();
+  final categoryController = TextEditingController();
 
   XFile? selectedImage;
   bool uploading = false;
@@ -804,6 +854,7 @@ class _AddVegetablePageState extends State<AddVegetablePage> {
     price250Controller.dispose();
     price500Controller.dispose();
     price1kgController.dispose();
+    categoryController.dispose();
     super.dispose();
   }
 
@@ -895,6 +946,14 @@ TextField(
     border: OutlineInputBorder(),
   ),
 ),
+            const SizedBox(height: 12),
+TextField(
+  controller: categoryController,
+  decoration: const InputDecoration(
+    labelText: 'શાકભાજીનો પ્રકાર (જેમ કે પાંદડાવાળા, મૂળવાળા)',
+    border: OutlineInputBorder(),
+  ),
+),
 
             const SizedBox(height: 20),
 
@@ -957,6 +1016,7 @@ TextField(
               'price500': price500,
               'price1kg': price1kg,
               'price': price1kg,
+              'category': categoryController.text.trim(),
               'imageUrl': imageUrl,
               'available': true,
               'createdAt': FieldValue.serverTimestamp(),
