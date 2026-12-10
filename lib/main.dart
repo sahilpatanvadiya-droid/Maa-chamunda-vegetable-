@@ -349,6 +349,26 @@ const SizedBox(height: 18),
   },
 ),
 const SizedBox(height: 12),
+        SingleChildScrollView(
+  scrollDirection: Axis.horizontal,
+  child: Row(
+    children: categories.map((category) {
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: ChoiceChip(
+          label: Text(category),
+          selected: selectedCategory == category,
+          onSelected: (selected) {
+            setState(() {
+              selectedCategory = category;
+            });
+          },
+        ),
+      );
+    }).toList(),
+  ),
+),
+const SizedBox(height: 12),
 
 if (loadingVegetables)
   const Center(
