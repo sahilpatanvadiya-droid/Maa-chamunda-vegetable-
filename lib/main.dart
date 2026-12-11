@@ -8,7 +8,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:async';
-
+import 'package:url_launcher/url_launcher.dart';
 late final FirebaseApp adminFirebaseApp;
 late final FirebaseAuth adminAuth;
 late final FirebaseFirestore adminFirestore;
@@ -669,7 +669,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final address = TextEditingController();
   final distance = TextEditingController(text: '2');
   String payment = 'Cash on Delivery';
+  Future<void> openUpiPayment() async {
+  final uri = Uri.parse(
+    'upi://pay?pa=9106827825-t6c3@axl&pn=Maa%20Chamunda%20Vegetable&am=${widget.subtotal + deliveryFee}&cu=INR',
+  );
 
+  await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
   int get km => (double.tryParse(distance.text) ?? 0).ceil().clamp(0, 1000);
   int get deliveryFee {
     if (widget.subtotal >= 499) return (km - 3).clamp(0, 1000) * 10;
