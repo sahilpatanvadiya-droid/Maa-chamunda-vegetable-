@@ -690,7 +690,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     distance.dispose();
     super.dispose();
   }
-    Future<void> placeOrder() async {
+    Future<bool> placeOrder() async {
     try {
       final orderRef =
     FirebaseFirestore.instance.collection('orders').doc();
@@ -709,10 +709,10 @@ await orderRef.set({
   'deliveryFee': deliveryFee,
   'total': widget.subtotal + deliveryFee,
   'payment': payment,
-  'status': 'New',
+  'status': payment == 'UPI' ? 'Payment Pending' : 'New',
   'createdAt': FieldValue.serverTimestamp(),
 });
-      if (!mounted) return;
+      if (!mounted) return false;
 
 await showDialog<void>(
   context: context,
@@ -731,16 +731,22 @@ await showDialog<void>(
     ],
   ),
 );
+      
+if (payment != 'UPI') {
+  if (!mounted) return false;
+  Navigator.pop(context);
+}
 
-if (!mounted) return;
-Navigator.pop(context);
-    } catch (e) {
-      if (!mounted) return;
+return true;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('ઓર્ડર નોંધવામાં ભૂલ: $e')),
-      );
-    }
+} catch (e) {
+  if (!mounted) return false;
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text('ઓર્ડર નોંધવામાં ભૂલ: $e')),
+  );
+  return false;
+}
     }
   
   @override
@@ -800,7 +806,7 @@ Navigator.pop(context);
             value: 'UPI',
             groupValue: payment,
             onChanged: (v) => setState(() => payment = v!),
-            title: const Text('UPI (payment gateway integration pending)'),
+            title: const Text('UPI (સીધી ચુકવણી)'),
           ),
           const Divider(),
           _line('Vegetable subtotal', '₹${widget.subtotal}'),
@@ -821,7 +827,13 @@ Navigator.pop(context);
     return;
   }
 
+  if (payment == 'UPI') {
+  final success = await placeOrder();
+  if (!success || !mounted) return;
+  await openUpiPayment();
+} else {
   await placeOrder();
+  }
 },
             child: const Text('Place order'),
           ),
