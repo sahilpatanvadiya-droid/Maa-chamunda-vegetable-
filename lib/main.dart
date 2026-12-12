@@ -9,6 +9,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:async';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 late final FirebaseApp adminFirebaseApp;
 late final FirebaseAuth adminAuth;
 late final FirebaseFirestore adminFirestore;
@@ -26,6 +27,7 @@ Future<void> main() async {
   adminAuth = FirebaseAuth.instanceFor(app: adminFirebaseApp);
   adminFirestore =
       FirebaseFirestore.instanceFor(app: adminFirebaseApp);
+    await FirebaseMessaging.instance.requestPermission();
 
   runApp(const MaaChamundaApp());
 }
@@ -1292,18 +1294,6 @@ Widget build(BuildContext context) {
             child: Text('હજુ કોઈ ઓર્ડર આવ્યો નથી.'),
           );
         }
-
-          if (snapshot.hasError) {
-            return Center(
-              child: Text('ભૂલ: ${snapshot.error}'),
-            );
-          }
-
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(
-              child: Text('હજુ કોઈ ઓર્ડર આવ્યો નથી.'),
-            );
-          }
 
           final orders = snapshot.data!.docs;
 
