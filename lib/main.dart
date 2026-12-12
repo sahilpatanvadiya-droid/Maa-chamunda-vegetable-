@@ -1335,6 +1335,7 @@ Widget build(BuildContext context) {
                       Text('સરનામું: ${order['address'] ?? ''}'),
                       Text('કુલ રકમ: ₹${order['total'] ?? 0}'),
                       Text('ચુકવણી: ${order['payment'] ?? ''}'),
+                      Text('પેમેન્ટ સ્થિતિ: ${order['paymentStatus'] ?? 'Pending'}'),
                       const Divider(),
                       const Text(
                         'ઓર્ડરની સ્થિતિ બદલો:',
