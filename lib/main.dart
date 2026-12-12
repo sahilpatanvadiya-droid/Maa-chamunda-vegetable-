@@ -13,6 +13,12 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 late final FirebaseApp adminFirebaseApp;
 late final FirebaseAuth adminAuth;
 late final FirebaseFirestore adminFirestore;
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(
+  RemoteMessage message,
+) async {
+  await Firebase.initializeApp();
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,6 +34,9 @@ Future<void> main() async {
   adminFirestore =
       FirebaseFirestore.instanceFor(app: adminFirebaseApp);
     await FirebaseMessaging.instance.requestPermission();
+  FirebaseMessaging.onBackgroundMessage(
+  firebaseMessagingBackgroundHandler,
+);
 
   runApp(const MaaChamundaApp());
 }
