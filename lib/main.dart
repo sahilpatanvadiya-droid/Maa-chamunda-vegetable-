@@ -1137,6 +1137,14 @@ class _AdminDemoPageState extends State<AdminDemoPage> {
         email: emailController.text.trim(),
         password: passwordController.text,
       );
+      final token = await FirebaseMessaging.instance.getToken();
+
+if (token != null) {
+  await adminFirestore.collection('adminDevices').doc(token).set({
+    'token': token,
+    'createdAt': FieldValue.serverTimestamp(),
+  });
+}
     } on FirebaseAuthException catch (e) {
       setState(() {
         error = e.message ?? 'Login થઈ શક્યું નથી.';
