@@ -1377,6 +1377,49 @@ Widget build(BuildContext context) {
                           }
                         },
                       ),
+                      const SizedBox(height: 12),
+const Text(
+  'પેમેન્ટ સ્થિતિ બદલો:',
+  style: TextStyle(fontWeight: FontWeight.bold),
+),
+const SizedBox(height: 8),
+DropdownButtonFormField<String>(
+  value: ['Pending', 'Paid'].contains(
+    order['paymentStatus']?.toString() ?? 'Pending',
+  )
+      ? (order['paymentStatus']?.toString() ?? 'Pending')
+      : 'Pending',
+  isExpanded: true,
+  items: ['Pending', 'Paid'].map((status) {
+    return DropdownMenuItem(
+      value: status,
+      child: Text(status),
+    );
+  }).toList(),
+  onChanged: (newPaymentStatus) async {
+    if (newPaymentStatus == null) return;
+
+    try {
+      await doc.reference.update({
+        'paymentStatus': newPaymentStatus,
+      });
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('પેમેન્ટ સ્થિતિ બદલાઈ ગઈ!'),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ભૂલ: $e')),
+      );
+    }
+  },
+),
                     ],
                   ),
                 ),
