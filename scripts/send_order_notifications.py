@@ -13,10 +13,40 @@ firebase_admin.initialize_app(cred)
 db = firestore.client()
 
 
+@firestore.transactional
+def claim_order(transaction, order_ref):
+    snapshot = order_ref.get(transaction=transaction)
+
+    if not snapshot.exists:
+        return False
+
+    data = snapshot.to_dict() or {}
+
+    if data.get("notificationSent") is True:
+        return False
+
+    now = datetime.now(timezone.utc)
+    lock_until = data.get("notificationLockUntil")
+
+    if lock_until and lock_until > now:
+        return False
+
+    transaction.update(order_ref, {
+        "notificationLockUntil": now + timedelta(minutes=5)
+    })
+
+    return True
+
+
 def main():
     devices = db.collection("adminDevices").stream()
-    tokens = [doc.to_dict().get("token") for doc in devices]
-    tokens = [token for token in tokens if token]
+
+    tokens = [
+        doc.to_dict().get("token")
+        for doc in devices
+        if doc.to_dict().get("token")
+    ]
+    tokens = list(dict.fromkeys(tokens))
 
     if not tokens:
         print("No admin devices found.")
@@ -29,30 +59,88 @@ def main():
     ).stream()
 
     for order in orders:
-        data = order.to_dict()
-
-        if data.get("notificationSent") is True:
-            continue
+        data = order.to_dict() or {}
+        order_ref = order.reference
 
         created_at = data.get("createdAt")
 
         if not created_at or created_at < cutoff:
             continue
 
-        message = messaging.MulticastMessage(
-            notification=messaging.Notification(
-                title="નવો ઓર્ડર મળ્યો!",
-                body=f"ગ્રાહક: {data.get('customerName', 'Customer')} | કુલ: ₹{data.get('total', 0)}",
-            ),
-            tokens=tokens,
-        )
+        if data.get("notificationSent") is True:
+            continue
 
-        response = messaging.send_each_for_multicast(message)
+        already_sent = data.get("notificationSentTokens", [])
 
-        if response.success_count == len(tokens):
-            order.reference.update({"notificationSent": True})
-            print("Notification sent:", order.id)
+        pending_tokens = [
+            token for token in tokens
+            if token not in already_sent
+        ]
+
+        if not pending_tokens:
+            order_ref.update({
+                "notificationSent": True,
+                "notificationLockUntil": None
+            })
+            continue
+
+        transaction = db.transaction()
+
+        if not claim_order(transaction, order_ref):
+            print("Order already claimed or sent:", order.id)
+            continue
+
+        try:
+            message = messaging.MulticastMessage(
+                notification=messaging.Notification(
+                    title="નવો ઓર્ડર મળ્યો!",
+                    body=(
+                        f"ગ્રાહક: {data.get('customerName', 'Customer')} "
+                        f"| કુલ: ₹{data.get('total', 0)}"
+                    ),
+                ),
+                tokens=pending_tokens,
+            )
+
+            response = messaging.send_each_for_multicast(message)
+
+            successful_tokens = [
+                token
+                for token, result in zip(
+                    pending_tokens, response.responses
+                )
+                if result.success
+            ]
+
+            updated_tokens = set(already_sent + successful_tokens)
+
+            update_data = {
+                "notificationLockUntil": None,
+                "notificationAttemptAt": firestore.SERVER_TIMESTAMP,
+            }
+
+            if successful_tokens:
+                update_data["notificationSentTokens"] = (
+                    firestore.ArrayUnion(successful_tokens)
+                )
+
+            if all(token in updated_tokens for token in tokens):
+                update_data["notificationSent"] = True
+
+            order_ref.update(update_data)
+
+            print(
+                "Order:", order.id,
+                "| Success:", response.success_count,
+                "| Failure:", response.failure_count
+            )
+
+        except Exception as e:
+            print("Notification error for order:", order.id, str(e))
+            # Lock 5 મિનિટ પછી ફરી પ્રયાસ કરવાની મંજૂરી આપશે.
 
 
 if __name__ == "__main__":
     main()
+    
+    
