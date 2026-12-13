@@ -1,5 +1,7 @@
 import os
 import json
+from datetime import datetime, timedelta, timezone
+
 import firebase_admin
 from firebase_admin import credentials, firestore, messaging
 
@@ -20,6 +22,8 @@ def main():
         print("No admin devices found.")
         return
 
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=10)
+
     orders = db.collection("orders").where(
         "status", "in", ["New", "Payment Pending"]
     ).stream()
@@ -28,6 +32,11 @@ def main():
         data = order.to_dict()
 
         if data.get("notificationSent") is True:
+            continue
+
+        created_at = data.get("createdAt")
+
+        if not created_at or created_at < cutoff:
             continue
 
         message = messaging.MulticastMessage(
@@ -40,7 +49,7 @@ def main():
 
         response = messaging.send_each_for_multicast(message)
 
-        if response.success_count > 0:
+        if response.success_count == len(tokens):
             order.reference.update({"notificationSent": True})
             print("Notification sent:", order.id)
 
