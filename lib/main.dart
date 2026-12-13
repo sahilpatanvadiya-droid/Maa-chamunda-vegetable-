@@ -40,6 +40,24 @@ Future<void> main() async {
 
   runApp(const MaaChamundaApp());
 }
+Future<void> saveAdminFcmToken() async {
+  final token = await FirebaseMessaging.instance.getToken();
+
+  if (token == null) return;
+
+  await adminFirestore.collection('adminDevices').doc(token).set({
+    'token': token,
+    'createdAt': FieldValue.serverTimestamp(),
+  });
+}
+void listenForAdminTokenRefresh() {
+  FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
+    await adminFirestore.collection('adminDevices').doc(newToken).set({
+      'token': newToken,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  });
+}
 Future<XFile?> pickVegetableImage() async {
   final picker = ImagePicker();
 
@@ -1133,26 +1151,22 @@ class _AdminDemoPageState extends State<AdminDemoPage> {
     });
 
     try {
-      await adminAuth.signInWithEmailAndPassword(
-        email: emailController.text.trim(),
-        password: passwordController.text,
-      );
-      final token = await FirebaseMessaging.instance.getToken();
+  await adminAuth.signInWithEmailAndPassword(
+    email: emailController.text.trim(),
+    password: passwordController.text,
+  );
 
-if (token != null) {
-  await adminFirestore.collection('adminDevices').doc(token).set({
-    'token': token,
-    'createdAt': FieldValue.serverTimestamp(),
+  await saveAdminFcmToken();
+  listenForAdminTokenRefresh();
+
+} on FirebaseAuthException catch (e) {
+  setState(() {
+    error = e.message ?? 'Login થઈ શક્યું નથી.';
   });
-}
-    } on FirebaseAuthException catch (e) {
-      setState(() {
-        error = e.message ?? 'Login થઈ શક્યું નથી.';
-      });
-    } catch (e) {
-      setState(() {
-        error = 'કંઈક ભૂલ થઈ છે.';
-      });
+} catch (e) {
+  setState(() {
+    error = 'કંઈક ભૂલ થઈ છે.';
+  });
     }
 
     if (mounted) {
