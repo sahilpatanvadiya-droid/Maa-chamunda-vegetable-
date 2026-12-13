@@ -39,6 +39,8 @@ def claim_order(transaction, order_ref):
 
 
 def main():
+    print("Checking orders for notifications...")
+
     devices = db.collection("adminDevices").stream()
 
     tokens = [
@@ -48,11 +50,11 @@ def main():
     ]
     tokens = list(dict.fromkeys(tokens))
 
+    print("Admin devices found:", len(tokens))
+
     if not tokens:
         print("No admin devices found.")
         return
-
-    cutoff = datetime.now(timezone.utc) - timedelta(minutes=10)
 
     orders = db.collection("orders").where(
         "status", "in", ["New", "Payment Pending"]
@@ -62,12 +64,11 @@ def main():
         data = order.to_dict() or {}
         order_ref = order.reference
 
-        created_at = data.get("createdAt")
-
-        if not created_at or created_at < cutoff:
+        if data.get("notificationSent") is True:
             continue
 
-        if data.get("notificationSent") is True:
+        if not data.get("createdAt"):
+            print("Skipping order without createdAt:", order.id)
             continue
 
         already_sent = data.get("notificationSentTokens", [])
@@ -135,12 +136,18 @@ def main():
                 "| Failure:", response.failure_count
             )
 
+            for index, result in enumerate(response.responses):
+                if not result.success:
+                    print(
+                        "Token failed:",
+                        index,
+                        str(result.exception)
+                    )
+
         except Exception as e:
             print("Notification error for order:", order.id, str(e))
-            # Lock 5 મિનિટ પછી ફરી પ્રયાસ કરવાની મંજૂરી આપશે.
 
 
 if __name__ == "__main__":
     main()
-    
     
