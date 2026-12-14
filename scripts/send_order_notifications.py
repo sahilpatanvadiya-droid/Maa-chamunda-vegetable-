@@ -131,8 +131,7 @@ def main():
             if all(token in updated_tokens for token in tokens):
                 update_data["notificationSent"] = True
                 update_data["notificationEligible"] = False
-
-            order_ref.update(update_data)
+                order_ref.update(update_data)
 
             print(
                 "Order:", order.id,
@@ -140,7 +139,7 @@ def main():
                 "| Failure:", response.failure_count
             )
 
-           for index, result in enumerate(response.responses):
+            for index, result in enumerate(response.responses):
                 if not result.success:
                     failed_token = pending_tokens[index]
                     error_text = str(result.exception)
