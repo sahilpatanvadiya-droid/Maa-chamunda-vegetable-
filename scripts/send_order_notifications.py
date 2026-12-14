@@ -140,9 +140,18 @@ def main():
                 "| Failure:", response.failure_count
             )
 
-            for index, result in enumerate(response.responses):
+           for index, result in enumerate(response.responses):
                 if not result.success:
-                    print("Token failed:", index, str(result.exception))
+                    failed_token = pending_tokens[index]
+                    error_text = str(result.exception)
+
+                    print("Token failed:", index, error_text)
+
+                    if "NotRegistered" in error_text:
+                        db.collection("adminDevices").document(
+                            failed_token
+                        ).delete()
+                        print("Removed invalid admin device token.")
 
         except Exception as e:
             print("Notification error for order:", order.id, str(e))
