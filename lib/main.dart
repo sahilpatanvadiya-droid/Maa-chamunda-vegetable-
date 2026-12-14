@@ -739,6 +739,7 @@ await orderRef.set({
   'total': widget.subtotal + deliveryFee,
   'payment': payment,
   'status': payment == 'UPI' ? 'Payment Pending' : 'New',
+  'notificationEligible': true,
   'createdAt': FieldValue.serverTimestamp(),
 });
       if (!mounted) return false;
