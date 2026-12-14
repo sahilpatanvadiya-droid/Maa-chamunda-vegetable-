@@ -39,7 +39,7 @@ def claim_order(transaction, order_ref):
 
 
 def main():
-    print("Checking orders for notifications...")
+    print("Checking eligible new orders...")
 
     devices = db.collection("adminDevices").stream()
 
@@ -57,12 +57,15 @@ def main():
         return
 
     orders = db.collection("orders").where(
-        "status", "in", ["New", "Payment Pending"]
+        "notificationEligible", "==", True
     ).stream()
 
     for order in orders:
         data = order.to_dict() or {}
         order_ref = order.reference
+
+        if data.get("status") not in ["New", "Payment Pending"]:
+            continue
 
         if data.get("notificationSent") is True:
             continue
@@ -127,6 +130,7 @@ def main():
 
             if all(token in updated_tokens for token in tokens):
                 update_data["notificationSent"] = True
+                update_data["notificationEligible"] = False
 
             order_ref.update(update_data)
 
@@ -138,11 +142,7 @@ def main():
 
             for index, result in enumerate(response.responses):
                 if not result.success:
-                    print(
-                        "Token failed:",
-                        index,
-                        str(result.exception)
-                    )
+                    print("Token failed:", index, str(result.exception))
 
         except Exception as e:
             print("Notification error for order:", order.id, str(e))
