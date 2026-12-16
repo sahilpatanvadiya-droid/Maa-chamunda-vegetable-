@@ -10,6 +10,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:async';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 late final FirebaseApp adminFirebaseApp;
 late final FirebaseAuth adminAuth;
 late final FirebaseFirestore adminFirestore;
@@ -841,9 +843,21 @@ return true;
                   border: OutlineInputBorder())),
           const SizedBox(height: 10),
           OutlinedButton.icon(
-             onPressed: () {
-          // Map open karvanu code aagal mukishu
-         },
+             onPressed: () async {
+  final result = await Navigator.push<Map<String, double>>(
+    context,
+    MaterialPageRoute(
+      builder: (context) => const MapPickerPage(),
+    ),
+  );
+
+  if (result != null) {
+    setState(() {
+      selectedLatitude = result['latitude'];
+      selectedLongitude = result['longitude'];
+    });
+  }
+},
           icon: const Icon(Icons.location_on),
           label: const Text('Map પર લોકેશન પસંદ કરો'),
          ),
