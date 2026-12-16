@@ -1482,6 +1482,7 @@ DropdownButtonFormField<String>(
     );
   }
 }
+
 class OrderDetailsPage extends StatelessWidget {
   final String orderId;
 
@@ -1508,6 +1509,12 @@ class OrderDetailsPage extends StatelessWidget {
             );
           }
 
+          if (snapshot.hasError) {
+            return Center(
+              child: Text('ભૂલ: ${snapshot.error}'),
+            );
+          }
+
           if (!snapshot.hasData || !snapshot.data!.exists) {
             return const Center(
               child: Text('ઓર્ડર મળ્યો નથી.'),
@@ -1517,22 +1524,158 @@ class OrderDetailsPage extends StatelessWidget {
           final order =
               snapshot.data!.data() as Map<String, dynamic>;
 
+          final items = (order['items'] as List<dynamic>?) ?? [];
+
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              Text(
+                'ઓર્ડર નંબર: ${order['trackingId'] ?? orderId}',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const Divider(),
+
               Text('ગ્રાહક: ${order['customerName'] ?? ''}'),
               Text('મોબાઇલ: ${order['phone'] ?? ''}'),
               Text('સરનામું: ${order['address'] ?? ''}'),
-              Text('કુલ રકમ: ₹${order['total'] ?? 0}'),
               Text('ચુકવણી: ${order['payment'] ?? ''}'),
               Text('ઓર્ડરની સ્થિતિ: ${order['status'] ?? 'New'}'),
+
+              const SizedBox(height: 20),
+              const Text(
+                'શાકભાજીની વિગતો',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              ...items.map((item) {
+                final vegetable =
+                    Map<String, dynamic>.from(item as Map);
+
+                final price =
+                    (vegetable['price'] as num?)?.toInt() ?? 0;
+                final quantity =
+                    (vegetable['quantity'] as num?)?.toInt() ?? 0;
+                final weight =
+                    vegetable['weight']?.toString() ?? '';
+
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 75,
+                          height: 75,
+                          child: (vegetable['imageUrl'] ?? '')
+                                  .toString()
+                                  .isNotEmpty
+                              ? Image.network(
+                                  vegetable['imageUrl'],
+                                  fit: BoxFit.contain,
+                                  errorBuilder:
+                                      (context, error, stackTrace) {
+                                    return const Icon(
+                                      Icons.image_not_supported,
+                                      size: 40,
+                                    );
+                                  },
+                                )
+                              : const Icon(
+                                  Icons.image,
+                                  size: 40,
+                                ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                vegetable['gu']?.toString() ?? '',
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text('વજન: $weight'),
+                              Text('જથ્થો: $quantity'),
+                              Text('ભાવ: ₹$price'),
+                              Text(
+                                'કુલ: ₹${price * quantity}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+
+              const Divider(),
+              _totalLine(
+                'શાકભાજીનો કુલ',
+                order['subtotal'],
+              ),
+              _totalLine(
+                'ડિલિવરી ચાર્જ',
+                order['deliveryFee'],
+              ),
+              _totalLine(
+                'કુલ બિલ',
+                order['total'],
+                bold: true,
+              ),
             ],
           );
         },
       ),
     );
   }
+
+  Widget _totalLine(
+    String title,
+    dynamic amount, {
+    bool bold = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontWeight:
+                  bold ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+          Text(
+            '₹${amount ?? 0}',
+            style: TextStyle(
+              fontSize: bold ? 19 : 15,
+              fontWeight:
+                  bold ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
+
 class OrderTrackingPage extends StatefulWidget {
   const OrderTrackingPage({super.key});
 
