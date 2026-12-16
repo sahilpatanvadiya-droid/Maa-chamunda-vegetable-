@@ -726,6 +726,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final name = TextEditingController();
   final phone = TextEditingController();
   final address = TextEditingController();
+  double? selectedLatitude;
+  double? selectedLongitude;
   final distance = TextEditingController(text: '2');
   String payment = 'Cash on Delivery';
   Future<void> openUpiPayment() async {
@@ -837,6 +839,14 @@ return true;
               decoration: const InputDecoration(
                   labelText: 'Full delivery address',
                   border: OutlineInputBorder())),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+             onPressed: () {
+          // Map open karvanu code aagal mukishu
+         },
+          icon: const Icon(Icons.location_on),
+          label: const Text('Map પર લોકેશન પસંદ કરો'),
+         ),
           const SizedBox(height: 18),
           const Text('Distance from shop (KM)',
               style: TextStyle(fontWeight: FontWeight.w600)),
