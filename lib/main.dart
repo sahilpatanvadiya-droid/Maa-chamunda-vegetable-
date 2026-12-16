@@ -19,6 +19,8 @@ Future<void> firebaseMessagingBackgroundHandler(
 ) async {
   await Firebase.initializeApp();
 }
+final GlobalKey<NavigatorState> navigatorKey =
+    GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,6 +39,32 @@ Future<void> main() async {
   FirebaseMessaging.onBackgroundMessage(
   firebaseMessagingBackgroundHandler,
 );
+  FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+  final orderId = message.data['orderId'];
+  if (orderId != null) {
+    navigatorKey.currentState?.push(
+      MaterialPageRoute(
+        builder: (_) => OrderDetailsPage(orderId: orderId),
+      ),
+    );
+  }
+});
+  final initialMessage =
+    await FirebaseMessaging.instance.getInitialMessage();
+
+if (initialMessage != null) {
+  final orderId = initialMessage.data['orderId'];
+
+  if (orderId != null) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      navigatorKey.currentState?.push(
+        MaterialPageRoute(
+          builder: (_) => OrderDetailsPage(orderId: orderId),
+        ),
+      );
+    });
+  }
+}
 
   runApp(const MaaChamundaApp());
 }
@@ -96,6 +124,7 @@ class MaaChamundaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'Maa Chamunda Vegetable',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -1453,7 +1482,57 @@ DropdownButtonFormField<String>(
     );
   }
 }
+class OrderDetailsPage extends StatelessWidget {
+  final String orderId;
 
+  const OrderDetailsPage({
+    super.key,
+    required this.orderId,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('ઓર્ડરની વિગતો'),
+      ),
+      body: FutureBuilder<DocumentSnapshot>(
+        future: adminFirestore
+            .collection('orders')
+            .doc(orderId)
+            .get(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          if (!snapshot.hasData || !snapshot.data!.exists) {
+            return const Center(
+              child: Text('ઓર્ડર મળ્યો નથી.'),
+            );
+          }
+
+          final order =
+              snapshot.data!.data() as Map<String, dynamic>;
+
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text('ગ્રાહક: ${order['customerName'] ?? ''}'),
+              Text('મોબાઇલ: ${order['phone'] ?? ''}'),
+              Text('સરનામું: ${order['address'] ?? ''}'),
+              Text('કુલ રકમ: ₹${order['total'] ?? 0}'),
+              Text('ચુકવણી: ${order['payment'] ?? ''}'),
+              Text('ઓર્ડરની સ્થિતિ: ${order['status'] ?? 'New'}'),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
 class OrderTrackingPage extends StatefulWidget {
   const OrderTrackingPage({super.key});
 
