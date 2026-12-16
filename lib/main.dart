@@ -199,6 +199,7 @@ class _ShopHomePageState extends State<ShopHomePage> {
       (snapshot) {
         final loaded = snapshot.docs.map((doc) {
           final data = doc.data();
+          debugPrint('${data['gu']} => ${data['imageUrl']}');
 
           return Vegetable(
             doc.id,
