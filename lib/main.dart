@@ -847,7 +847,7 @@ return true;
   final result = await Navigator.push<Map<String, double>>(
     context,
     MaterialPageRoute(
-      builder: (context) => const MapPickerPage(),
+      builder: (context) => MapPickerPage(),
     ),
   );
 
