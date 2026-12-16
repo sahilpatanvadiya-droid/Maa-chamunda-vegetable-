@@ -103,6 +103,10 @@ def main():
                         f"| કુલ: ₹{data.get('total', 0)}"
                     ),
                 ),
+                data={
+                      "type": "new_order",
+                      "orderId": order.id,
+              },
                 tokens=pending_tokens,
             )
 
