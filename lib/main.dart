@@ -2171,4 +2171,68 @@ class _OrderTrackingPageState
   }
 }
 
+class MapPickerPage extends StatefulWidget {
+  const MapPickerPage({super.key});
+
+  @override
+  State<MapPickerPage> createState() => _MapPickerPageState();
+}
+
+class _MapPickerPageState extends State<MapPickerPage> {
+  LatLng selectedLocation = const LatLng(21.7051, 72.9959);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('લોકેશન પસંદ કરો'),
+      ),
+      body: FlutterMap(
+        options: MapOptions(
+          initialCenter: selectedLocation,
+          initialZoom: 15,
+          onTap: (tapPosition, point) {
+            setState(() {
+              selectedLocation = point;
+            });
+          },
+        ),
+        children: [
+          TileLayer(
+            urlTemplate:
+                'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            userAgentPackageName:
+                'com.example.maa_chamunda_vegetable',
+          ),
+          MarkerLayer(
+            markers: [
+              Marker(
+                point: selectedLocation,
+                width: 50,
+                height: 50,
+                child: const Icon(
+                  Icons.location_on,
+                  color: Colors.red,
+                  size: 45,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.pop(context, {
+            'latitude': selectedLocation.latitude,
+            'longitude': selectedLocation.longitude,
+          });
+        },
+        label: const Text('આ લોકેશન પસંદ કરો'),
+        icon: const Icon(Icons.check),
+      ),
+    );
+  }
+}
+
+
 
