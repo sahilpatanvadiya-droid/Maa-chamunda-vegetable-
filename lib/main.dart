@@ -725,11 +725,11 @@ class CheckoutPage extends StatefulWidget {
 }
 
 class _CheckoutPageState extends State<CheckoutPage> {
+  double? selectedLatitude;
+  double? selectedLongitude;
   final name = TextEditingController();
   final phone = TextEditingController();
   final address = TextEditingController();
-  double? selectedLatitude;
-  double? selectedLongitude;
   final distance = TextEditingController(text: '2');
   String payment = 'Cash on Delivery';
   Future<void> openUpiPayment() async {
