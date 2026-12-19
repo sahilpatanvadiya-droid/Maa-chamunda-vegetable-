@@ -2191,6 +2191,7 @@ class _MapPickerPageState extends State<MapPickerPage> {
         options: MapOptions(
           initialCenter: selectedLocation,
           initialZoom: 15,
+          maxZoom: 20,
           onTap: (tapPosition, point) {
             setState(() {
               selectedLocation = point;
@@ -2203,6 +2204,7 @@ class _MapPickerPageState extends State<MapPickerPage> {
       'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5smo_3_04f536d811d9417453a55f02',
   userAgentPackageName:
       'com.example.maa_chamunda_vegetable',
+  maxNativeZoom: 20,
 ),
           MarkerLayer(
             markers: [
