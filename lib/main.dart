@@ -2200,15 +2200,14 @@ class _MapPickerPageState extends State<MapPickerPage> {
         children: [
           TileLayer(
   urlTemplate:
-      'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}
-      .png?key=cb1_5smo_2_ae908c57dfe650b5f62627a4',
-       userAgentPackageName:
-        'com.example.maa_chamunda_vegetable',
+      'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5smo_3_04f536d811d9417453a55f02',
+  userAgentPackageName:
+      'com.example.maa_chamunda_vegetable',
 ),
           MarkerLayer(
             markers: [
               Marker(
-                point: selectedLocation,
+                point: selectedLoc: 50,
                 width: 50,
                 height: 50,
                 child: const Icon(
