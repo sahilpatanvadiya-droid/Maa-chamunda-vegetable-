@@ -2207,13 +2207,13 @@ class _MapPickerPageState extends State<MapPickerPage> {
           MarkerLayer(
             markers: [
               Marker(
-                point: selectedLoc: 50,
+                point: selectedLocation,
                 width: 50,
                 height: 50,
                 child: const Icon(
-                  Icons.location_on,
-                  color: Colors.red,
-                  size: 45,
+                Icons.location_on,
+                color: Colors.red,
+                size: 45,
                 ),
               ),
             ],
