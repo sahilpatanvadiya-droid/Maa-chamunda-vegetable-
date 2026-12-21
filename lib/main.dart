@@ -913,6 +913,7 @@ return true;
         'Please enter valid details and select your location on the map.',
     ),
     ),
+    );
     return;
   }
 
