@@ -766,6 +766,8 @@ await orderRef.set({
   'phone': phone.text.trim(),
   'phoneE164': '+91${phone.text.trim()}',
   'address': address.text.trim(),
+  'latitude': selectedLatitude,
+  'longitude': selectedLongitude,
   'distanceKm': km,
   'items': widget.items,
   'subtotal': widget.subtotal,
@@ -900,14 +902,17 @@ return true;
           FilledButton(
             onPressed: () async {
   if (name.text.trim().isEmpty ||
-      phone.text.trim().length != 10 ||
-      address.text.trim().isEmpty ||
-      km <= 0) {
+    phone.text.trim().length != 10 ||
+    address.text.trim().isEmpty ||
+    km <= 0 ||
+    selectedLatitude == null ||
+    selectedLongitude == null) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Please enter valid delivery details.'),
-      ),
-    );
+        content: Text(
+        'Please enter valid details and select your location on the map.',
+    ),
+    ),
     return;
   }
 
