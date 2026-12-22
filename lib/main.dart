@@ -1415,6 +1415,34 @@ Widget build(BuildContext context) {
                       const SizedBox(height: 8),
                       Text('મોબાઇલ: ${order['phone'] ?? ''}'),
                       Text('સરનામું: ${order['address'] ?? ''}'),
+                      const SizedBox(height: 10),
+
+ElevatedButton.icon(
+  onPressed: () async {
+    final latitude = order['latitude'];
+    final longitude = order['longitude'];
+
+    if (latitude == null || longitude == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ગ્રાહકનું લોકેશન ઉપલબ્ધ નથી.'),
+        ),
+      );
+      return;
+    }
+
+    final url = Uri.parse(
+      'https://www.google.com/maps/dir/?api=1&destination=$latitude,$longitude',
+    );
+
+    await launchUrl(
+      url,
+      mode: LaunchMode.externalApplication,
+    );
+  },
+  icon: const Icon(Icons.location_on),
+  label: const Text('ગ્રાહકનું લોકેશન જુઓ'),
+),
                       Text('કુલ રકમ: ₹${order['total'] ?? 0}'),
                       Text('ચુકવણી: ${order['payment'] ?? ''}'),
                       Text('પેમેન્ટ સ્થિતિ: ${order['paymentStatus'] ?? 'Pending'}'),
