@@ -2311,7 +2311,6 @@ out center tags;
   setState(() {
     placesMessage = 'ભૂલ: $e';
   });
-    }
     } finally {
       if (mounted) {
         setState(() {
