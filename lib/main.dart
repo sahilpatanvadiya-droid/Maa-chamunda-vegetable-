@@ -2306,11 +2306,12 @@ out center tags;
             : '${results.length} નજીકનાં સ્થળો મળ્યાં.';
       });
     } catch (e) {
-      if (!mounted) return;
+  if (!mounted) return;
 
-      setState(() {
-        placesMessage = 'સ્થળોની માહિતી મળી શકી નથી. ફરી પ્રયાસ કરો.';
-      });
+  setState(() {
+    placesMessage = 'ભૂલ: $e';
+  });
+    }
     } finally {
       if (mounted) {
         setState(() {
