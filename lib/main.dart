@@ -2249,7 +2249,7 @@ out center tags;
     try {
       final response = await http
           .post(
-            Uri.parse('https://overpass.private.coffee/api/interpreter'),
+            Uri.parse('https://overpass.kumi.systems/api/interpreter'),
             headers: {
               'Content-Type': 'application/x-www-form-urlencoded',
             },
