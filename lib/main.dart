@@ -2258,7 +2258,9 @@ out center tags;
           .timeout(const Duration(seconds: 40));
 
       if (response.statusCode != 200) {
-        throw Exception('Places service unavailable');
+  throw Exception(
+    'Places service error: ${response.statusCode}',
+  );
       }
 
       final data = jsonDecode(response.body);
