@@ -2205,6 +2205,7 @@ class _OrderTrackingPageState
   }
 }
 
+
 class MapPickerPage extends StatefulWidget {
   const MapPickerPage({super.key});
 
@@ -2215,45 +2216,266 @@ class MapPickerPage extends StatefulWidget {
 class _MapPickerPageState extends State<MapPickerPage> {
   LatLng selectedLocation = const LatLng(21.7051, 72.9959);
 
+  final List<Map<String, dynamic>> nearbyPlaces = [];
+  bool loadingPlaces = false;
+  String placesMessage = '';
+
+  @override
+  void initState() {
+    super.initState();
+    loadNearbyPlaces();
+  }
+
+  Future<void> loadNearbyPlaces() async {
+    if (loadingPlaces) return;
+
+    setState(() {
+      loadingPlaces = true;
+      placesMessage = '';
+    });
+
+    const query = '''
+[out:json][timeout:25];
+(
+  nwr(around:2000,21.7051,72.9959)["name"];
+  nwr(around:2000,21.7051,72.9959)["shop"];
+  nwr(around:2000,21.7051,72.9959)["amenity"];
+  nwr(around:2000,21.7051,72.9959)["place"];
+  nwr(around:2000,21.7051,72.9959)["landuse"="residential"];
+);
+out center tags;
+''';
+
+    try {
+      final response = await http
+          .post(
+            Uri.parse('https://overpass-api.de/api/interpreter'),
+            headers: {
+              'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: {'data': query},
+          )
+          .timeout(const Duration(seconds: 40));
+
+      if (response.statusCode != 200) {
+        throw Exception('Places service unavailable');
+      }
+
+      final data = jsonDecode(response.body);
+      final elements = data['elements'] as List;
+
+      final List<Map<String, dynamic>> results = [];
+
+      for (final item in elements) {
+        final tags = item['tags'] ?? {};
+        final name = tags['name'] ??
+            tags['name:en'] ??
+            tags['name:gu'];
+
+        if (name == null || name.toString().trim().isEmpty) {
+          continue;
+        }
+
+        final lat = item['lat'] ?? item['center']?['lat'];
+        final lon = item['lon'] ?? item['center']?['lon'];
+
+        if (lat == null || lon == null) continue;
+
+        final category = tags['amenity'] ??
+            tags['shop'] ??
+            tags['place'] ??
+            tags['landuse'] ??
+            'place';
+
+        results.add({
+          'name': name.toString(),
+          'category': category.toString(),
+          'latitude': (lat as num).toDouble(),
+          'longitude': (lon as num).toDouble(),
+        });
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        nearbyPlaces
+          ..clear()
+          ..addAll(results);
+        placesMessage = results.isEmpty
+            ? 'નજીકનાં સ્થળોનાં નામ મળ્યાં નથી.'
+            : '${results.length} નજીકનાં સ્થળો મળ્યાં.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        placesMessage = 'સ્થળોની માહિતી મળી શકી નથી. ફરી પ્રયાસ કરો.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          loadingPlaces = false;
+        });
+      }
+    }
+  }
+
+  IconData getPlaceIcon(String category) {
+    if (category == 'hospital' || category == 'clinic') {
+      return Icons.local_hospital;
+    }
+    if (category == 'place' || category == 'residential') {
+      return Icons.home_work;
+    }
+    if (category == 'place_of_worship') {
+      return Icons.temple_hindu;
+    }
+    if (category == 'school') {
+      return Icons.school;
+    }
+    if (category == 'restaurant') {
+      return Icons.restaurant;
+    }
+    if (category == 'supermarket' || category == 'convenience') {
+      return Icons.store;
+    }
+    return Icons.place;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('લોકેશન પસંદ કરો'),
+        actions: [
+          IconButton(
+            onPressed: loadingPlaces ? null : loadNearbyPlaces,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'નજીકનાં સ્થળો ફરી શોધો',
+          ),
+        ],
       ),
-      body: FlutterMap(
-        options: MapOptions(
-          initialCenter: selectedLocation,
-          initialZoom: 15,
-          maxZoom: 20,
-          onTap: (tapPosition, point) {
-            setState(() {
-              selectedLocation = point;
-            });
-          },
-        ),
+      body: Stack(
         children: [
-          TileLayer(
-  urlTemplate:
-      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  userAgentPackageName:
-      'com.example.maa_chamunda_vegetable',
-  maxNativeZoom: 19,
-),
-          MarkerLayer(
-            markers: [
-              Marker(
-                point: selectedLocation,
-                width: 50,
-                height: 50,
-                child: const Icon(
-                Icons.location_on,
-                color: Colors.red,
-                size: 45,
-                ),
+          FlutterMap(
+            options: MapOptions(
+              initialCenter: selectedLocation,
+              initialZoom: 15,
+              maxZoom: 20,
+              onTap: (tapPosition, point) {
+                setState(() {
+                  selectedLocation = point;
+                });
+              },
+            ),
+            children: [
+              TileLayer(
+                urlTemplate:
+                    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName:
+                    'com.example.maa_chamunda_vegetable',
+                maxNativeZoom: 19,
+              ),
+              MarkerLayer(
+                markers: [
+                  ...nearbyPlaces.map((place) {
+                    return Marker(
+                      point: LatLng(
+                        place['latitude'],
+                        place['longitude'],
+                      ),
+                      width: 130,
+                      height: 55,
+                      child: GestureDetector(
+                        onTap: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(place['name']),
+                            ),
+                          );
+                        },
+                        child: Column(
+                          children: [
+                            Icon(
+                              getPlaceIcon(place['category']),
+                              color: Colors.blue,
+                              size: 25,
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                place['name'],
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                  Marker(
+                    point: selectedLocation,
+                    width: 50,
+                    height: 50,
+                    child: const Icon(
+                      Icons.location_on,
+                      color: Colors.red,
+                      size: 45,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
+          if (loadingPlaces)
+            const Positioned(
+              top: 10,
+              left: 10,
+              right: 10,
+              child: Card(
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ),
+                      ),
+                      SizedBox(width: 12),
+                      Text('નજીકનાં સ્થળો શોધી રહ્યાં છીએ...'),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (!loadingPlaces && placesMessage.isNotEmpty)
+            Positioned(
+              top: 10,
+              left: 10,
+              right: 10,
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Text(placesMessage),
+                ),
+              ),
+            ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -2269,6 +2491,7 @@ class _MapPickerPageState extends State<MapPickerPage> {
     );
   }
 }
+
 
 
 
