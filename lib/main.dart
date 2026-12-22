@@ -2207,10 +2207,10 @@ class _MapPickerPageState extends State<MapPickerPage> {
         children: [
           TileLayer(
   urlTemplate:
-      'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   userAgentPackageName:
       'com.example.maa_chamunda_vegetable',
-  maxNativeZoom: 20,
+  maxNativeZoom: 19,
 ),
           MarkerLayer(
             markers: [
