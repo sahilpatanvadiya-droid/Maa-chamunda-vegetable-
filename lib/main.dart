@@ -2223,7 +2223,6 @@ class _MapPickerPageState extends State<MapPickerPage> {
   @override
   void initState() {
     super.initState();
-    loadNearbyPlaces();
   }
 
   Future<void> loadNearbyPlaces() async {
