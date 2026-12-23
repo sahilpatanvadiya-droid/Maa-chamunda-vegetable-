@@ -849,7 +849,7 @@ return true;
   final result = await Navigator.push<Map<String, double>>(
     context,
     MaterialPageRoute(
-      builder: (context) => MapPickerPage(),
+      builder: (context) => const MapPickerPage(),
     ),
   );
 
@@ -861,6 +861,7 @@ return true;
     selectedLongitude = result['longitude'];
   });
   }
+ },
           icon: const Icon(Icons.location_on),
           label: const Text('Map પર લોકેશન પસંદ કરો'),
          ),
