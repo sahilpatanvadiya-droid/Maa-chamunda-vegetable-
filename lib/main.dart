@@ -119,7 +119,14 @@ Future<String?> uploadVegetableImage(XFile image) async {
 
   throw Exception('ફોટો અપલોડ થયો નથી: $responseData');
 }
+class CustomerLoginPage extends StatelessWidget {
+  const CustomerLoginPage({super.key});
 
+  @override
+  Widget build(BuildContext context) {
+    return const OrderTrackingPage();
+  }
+}
 class MaaChamundaApp extends StatelessWidget {
   const MaaChamundaApp({super.key});
 
@@ -134,7 +141,9 @@ class MaaChamundaApp extends StatelessWidget {
         useMaterial3: true,
         scaffoldBackgroundColor: const Color(0xFFF7FAF7),
       ),
-      home: const ShopHomePage(),
+      home: FirebaseAuth.instance.currentUser == null
+    ? const CustomerLoginPage()
+    : const ShopHomePage(),
     );
   }
 }
