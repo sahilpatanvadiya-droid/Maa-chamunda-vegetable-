@@ -754,17 +754,26 @@ class _CheckoutPageState extends State<CheckoutPage> {
     super.dispose();
   }
     Future<bool> placeOrder() async {
-    try {
-      final orderRef =
-    FirebaseFirestore.instance.collection('orders').doc();
+  try {
+    final user = FirebaseAuth.instance.currentUser;
 
-final trackingId = orderRef.id.substring(0, 8).toUpperCase();
+    if (user == null || user.phoneNumber == null) {
+      throw Exception('પહેલાં OTPથી Login કરો.');
+    }
 
-await orderRef.set({
+    final verifiedPhone = user.phoneNumber!;
+    final phoneNumber = verifiedPhone.replaceFirst('+91', '');
+
+    final orderRef =
+        FirebaseFirestore.instance.collection('orders').doc();
+
+    final trackingId = orderRef.id.substring(0, 8).toUpperCase();
+
+ await orderRef.set({
   'trackingId': trackingId,
   'customerName': name.text.trim(),
-  'phone': phone.text.trim(),
-  'phoneE164': '+91${phone.text.trim()}',
+  'phone': phoneNumber,
+  'phoneE164': verifiedPhone,
   'address': address.text.trim(),
   'latitude': selectedLatitude,
   'longitude': selectedLongitude,
