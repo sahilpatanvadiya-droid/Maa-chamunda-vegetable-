@@ -1615,19 +1615,79 @@ class AdminFeedbackPage extends StatelessWidget {
             return (bDate?.millisecondsSinceEpoch ?? 0)
                 .compareTo(aDate?.millisecondsSinceEpoch ?? 0);
           });
+          final totalFeedback = feedbacks.length;
 
-          if (feedbacks.isEmpty) {
-            return const Center(
-              child: Text('હજુ કોઈ Feedback મળ્યું નથી.'),
-            );
-          }
+final averageRating = feedbacks.isEmpty
+    ? 0.0
+    : feedbacks.fold<double>(
+          0,
+          (sum, item) =>
+              sum + ((item.data()['rating'] ?? 0) as num).toDouble(),
+        ) /
+        totalFeedback;
 
-          return ListView.builder(
-            padding: const EdgeInsets.all(12),
-            itemCount: feedbacks.length,
-            itemBuilder: (context, index) {
-              final feedbackDoc = feedbacks[index];
-              final feedback = feedbackDoc.data();
+return ListView.builder(
+  padding: const EdgeInsets.all(12),
+  itemCount: feedbacks.length + 1,
+  itemBuilder: (context, index) {
+
+    if (index == 0) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            children: [
+              const Text(
+                'Feedback Summary',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 15),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  Column(
+                    children: [
+                      const Icon(Icons.reviews, size: 30),
+                      Text(
+                        '$totalFeedback',
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const Text('Total Feedback'),
+                    ],
+                  ),
+                  Column(
+                    children: [
+                      const Icon(
+                        Icons.star,
+                        color: Colors.orange,
+                        size: 30,
+                      ),
+                      Text(
+                        averageRating.toStringAsFixed(1),
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const Text('Average Rating'),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final feedbackDoc = feedbacks[index - 1];
+    final feedback = feedbackDoc.data();
 
               final orderDoc = feedbackDoc.reference.parent.parent;
 
