@@ -2253,7 +2253,108 @@ class _OrderTrackingPageState
     });
   }
 }
+Future<void> giveFeedback(
+  Map<String, dynamic> order,
+) async {
+  int rating = 5;
+  final commentController = TextEditingController();
 
+  await showDialog(
+    context: context,
+    builder: (dialogContext) {
+      return StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            title: const Text('તમારો Feedback આપો'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('અમારી સર્વિસને કેટલા Star આપશો?'),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(5, (index) {
+                    return IconButton(
+                      onPressed: () {
+                        setDialogState(() {
+                          rating = index + 1;
+                        });
+                      },
+                      icon: Icon(
+                        Icons.star,
+                        color: index < rating
+                            ? Colors.amber
+                            : Colors.grey,
+                        size: 30,
+                      ),
+                    );
+                  }),
+                ),
+                TextField(
+                  controller: commentController,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    hintText: 'તમારો અભિપ્રાય લખો',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                },
+                child: const Text('પાછા જાઓ'),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  try {
+                    final user =
+                        FirebaseAuth.instance.currentUser;
+
+                    if (user == null) return;
+
+                    final orderId =
+                        order['documentId'].toString();
+
+                    await FirebaseFirestore.instance
+                        .collection('orders')
+                        .doc(orderId)
+                        .collection('feedback')
+                        .doc(user.uid)
+                        .set({
+                      'rating': rating,
+                      'comment': commentController.text.trim(),
+                      'createdAt': FieldValue.serverTimestamp(),
+                    });
+
+                    if (!dialogContext.mounted) return;
+
+                    Navigator.pop(dialogContext);
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Feedback સફળતાપૂર્વક સેવ થયો!'),
+                      ),
+                    );
+                  } catch (e) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('ભૂલ: $e')),
+                    );
+                  }
+                },
+                child: const Text('Submit'),
+              ),
+            ],
+          );
+        },
+      );
+    },
+  );
+
+  commentController.dispose();
+}
  @override
   void dispose() {
     phoneController.dispose();
@@ -2408,6 +2509,12 @@ Text(
         : Colors.orange,
   ),
 ),
+                        if (status == 'Completed')
+  ElevatedButton.icon(
+    onPressed: () => giveFeedback(order),
+    icon: const Icon(Icons.star),
+    label: const Text('Feedback આપો'),
+  ),
                         if (status == 'New')
   TextButton.icon(
     onPressed: loading
