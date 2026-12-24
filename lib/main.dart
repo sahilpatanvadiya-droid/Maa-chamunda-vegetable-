@@ -2392,6 +2392,22 @@ class _OrderTrackingPageState
                         Text(
                           'કુલ રકમ: ₹${order['total'] ?? 0}',
                         ),
+                        const SizedBox(height: 5),
+
+Text(
+  'પેમેન્ટ પ્રકાર: ${order['payment'] ?? ''}',
+),
+
+Text(
+  'પેમેન્ટ સ્થિતિ: ${order['paymentStatus'] ?? 'Pending'}',
+  style: TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.bold,
+    color: order['paymentStatus'] == 'Paid'
+        ? Colors.green
+        : Colors.orange,
+  ),
+),
                         if (status == 'New' || status == 'Accepted')
   TextButton.icon(
     onPressed: loading
