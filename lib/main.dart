@@ -2408,7 +2408,7 @@ Text(
         : Colors.orange,
   ),
 ),
-                        if (status == 'New' || status == 'Accepted')
+                        if (status == 'New')
   TextButton.icon(
     onPressed: loading
         ? null
