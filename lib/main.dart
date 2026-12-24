@@ -930,6 +930,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final phone = TextEditingController();
   final address = TextEditingController();
   final distance = TextEditingController(text: '2');
+  @override
+void initState() {
+  super.initState();
+
+  final verifiedPhone =
+      FirebaseAuth.instance.currentUser?.phoneNumber;
+
+  phone.text =
+      verifiedPhone?.replaceFirst('+91', '') ?? '';
+}
   String payment = 'Cash on Delivery';
   Future<void> openUpiPayment() async {
   final uri = Uri.parse(
