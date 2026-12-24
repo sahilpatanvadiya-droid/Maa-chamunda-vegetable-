@@ -1,3 +1,4 @@
+
 import os
 import json
 from datetime import datetime, timedelta, timezone
@@ -43,12 +44,11 @@ def main():
 
     devices = db.collection("adminDevices").stream()
 
-    tokens = [
+    tokens = list(dict.fromkeys(
         doc.to_dict().get("token")
         for doc in devices
         if doc.to_dict().get("token")
-    ]
-    tokens = list(dict.fromkeys(tokens))
+    ))
 
     print("Admin devices found:", len(tokens))
 
@@ -84,6 +84,7 @@ def main():
         if not pending_tokens:
             order_ref.update({
                 "notificationSent": True,
+                "notificationEligible": False,
                 "notificationLockUntil": None
             })
             continue
@@ -104,9 +105,9 @@ def main():
                     ),
                 ),
                 data={
-                      "type": "new_order",
-                      "orderId": order.id,
-              },
+                    "type": "new_order",
+                    "orderId": order.id,
+                },
                 tokens=pending_tokens,
             )
 
@@ -120,7 +121,8 @@ def main():
                 if result.success
             ]
 
-            updated_tokens = set(already_sent + successful_tokens)
+            updated_tokens = set(already_sent)
+            updated_tokens.update(successful_tokens)
 
             update_data = {
                 "notificationLockUntil": None,
@@ -135,7 +137,9 @@ def main():
             if all(token in updated_tokens for token in tokens):
                 update_data["notificationSent"] = True
                 update_data["notificationEligible"] = False
-                order_ref.update(update_data)
+
+            # સફળ Tokenની માહિતી હંમેશાં સેવ કરો.
+            order_ref.update(update_data)
 
             print(
                 "Order:", order.id,
@@ -148,12 +152,13 @@ def main():
                     failed_token = pending_tokens[index]
                     error_text = str(result.exception)
 
-                    print("Token failed:", index, error_text)
+                    print("Token failed:", error_text)
 
                     if "NotRegistered" in error_text:
                         db.collection("adminDevices").document(
                             failed_token
                         ).delete()
+
                         print("Removed invalid admin device token.")
 
         except Exception as e:
@@ -162,4 +167,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+    
     
