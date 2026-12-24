@@ -1559,12 +1559,162 @@ ElevatedButton.icon(
   icon: const Icon(Icons.receipt_long),
   label: const Text('ગ્રાહકના ઓર્ડર જુઓ'),
 ),
+      const SizedBox(height: 12),
+
+ElevatedButton.icon(
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AdminFeedbackPage(),
+      ),
+    );
+  },
+  icon: const Icon(Icons.star),
+  label: const Text('ગ્રાહકોના Feedback જુઓ'),
+),
     ],
   ),
 ),
     );
   }
 }
+
+class AdminFeedbackPage extends StatelessWidget {
+  const AdminFeedbackPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('ગ્રાહકોના Feedback'),
+      ),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: adminFirestore
+            .collectionGroup('feedback')
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(
+              child: Text('Feedback મેળવવામાં ભૂલ: ${snapshot.error}'),
+            );
+          }
+
+          if (!snapshot.hasData) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          final feedbacks = snapshot.data!.docs.toList();
+
+          feedbacks.sort((a, b) {
+            final aDate = a.data()['createdAt'] as Timestamp?;
+            final bDate = b.data()['createdAt'] as Timestamp?;
+
+            return (bDate?.millisecondsSinceEpoch ?? 0)
+                .compareTo(aDate?.millisecondsSinceEpoch ?? 0);
+          });
+
+          if (feedbacks.isEmpty) {
+            return const Center(
+              child: Text('હજુ કોઈ Feedback મળ્યું નથી.'),
+            );
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(12),
+            itemCount: feedbacks.length,
+            itemBuilder: (context, index) {
+              final feedbackDoc = feedbacks[index];
+              final feedback = feedbackDoc.data();
+
+              final orderDoc = feedbackDoc.reference.parent.parent;
+
+              if (orderDoc == null) {
+                return const SizedBox.shrink();
+              }
+
+              return FutureBuilder<
+                  DocumentSnapshot<Map<String, dynamic>>>(
+                future: orderDoc.get(),
+                builder: (context, orderSnapshot) {
+                  final order = orderSnapshot.data?.data();
+
+                  final rating = feedback['rating'] ?? 0;
+                  final comment = feedback['comment'] ?? '';
+                  final createdAt =
+                      feedback['createdAt'] as Timestamp?;
+
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '⭐ $rating / 5',
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.orange,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+
+                          Text(
+                            'ગ્રાહક: ${order?['customerName'] ?? 'માહિતી નથી'}',
+                          ),
+
+                          Text(
+                            'મોબાઇલ: ${order?['phone'] ?? 'માહિતી નથી'}',
+                          ),
+
+                          Text(
+                            'ઓર્ડર ID: ${orderDoc.id}',
+                          ),
+
+                          const SizedBox(height: 8),
+
+                          const Text(
+                            'Comment:',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+
+                          Text(
+                            comment.toString().isEmpty
+                                ? 'કોઈ Comment નથી.'
+                                : comment.toString(),
+                          ),
+
+                          const SizedBox(height: 8),
+
+                          Text(
+                            createdAt == null
+                                ? 'તારીખ: ઉપલબ્ધ નથી'
+                                : 'તારીખ: ${createdAt.toDate()}',
+                            style: const TextStyle(
+                              color: Colors.grey,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
 class AdminOrdersPage extends StatelessWidget {
   const AdminOrdersPage({super.key});
 
