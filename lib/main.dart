@@ -119,14 +119,204 @@ Future<String?> uploadVegetableImage(XFile image) async {
 
   throw Exception('ફોટો અપલોડ થયો નથી: $responseData');
 }
-class CustomerLoginPage extends StatelessWidget {
+
+class CustomerLoginPage extends StatefulWidget {
   const CustomerLoginPage({super.key});
 
   @override
+  State<CustomerLoginPage> createState() =>
+      _CustomerLoginPageState();
+}
+
+class _CustomerLoginPageState
+    extends State<CustomerLoginPage> {
+  final phoneController = TextEditingController();
+  final otpController = TextEditingController();
+
+  String? verificationId;
+  bool loading = false;
+  String message = '';
+
+  Future<void> sendOtp() async {
+    final number = phoneController.text.trim();
+
+    if (!RegExp(r'^[0-9]{10}$').hasMatch(number)) {
+      setState(() {
+        message = 'યોગ્ય 10 અંકનો મોબાઇલ નંબર લખો.';
+      });
+      return;
+    }
+
+    setState(() {
+      loading = true;
+      message = '';
+    });
+
+    try {
+      await FirebaseAuth.instance.verifyPhoneNumber(
+        phoneNumber: '+91$number',
+
+        verificationCompleted: (credential) async {
+          await signIn(credential);
+        },
+
+        verificationFailed: (e) {
+          if (!mounted) return;
+          setState(() {
+            loading = false;
+            message = 'OTP મોકલવામાં ભૂલ: ${e.message}';
+          });
+        },
+
+        codeSent: (id, token) {
+          if (!mounted) return;
+          setState(() {
+            verificationId = id;
+            loading = false;
+            message = 'OTP મોકલાઈ ગયો. OTP લખો.';
+          });
+        },
+
+        codeAutoRetrievalTimeout: (id) {
+          verificationId = id;
+        },
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        message = 'ભૂલ: $e';
+      });
+    }
+  }
+
+  Future<void> verifyOtp() async {
+    if (verificationId == null ||
+        otpController.text.trim().isEmpty) {
+      setState(() {
+        message = 'OTP લખો.';
+      });
+      return;
+    }
+
+    setState(() {
+      loading = true;
+      message = '';
+    });
+
+    try {
+      final credential = PhoneAuthProvider.credential(
+        verificationId: verificationId!,
+        smsCode: otpController.text.trim(),
+      );
+
+      await signIn(credential);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        message = 'OTP ખોટો છે અથવા સમય પૂરો થયો છે.';
+      });
+    }
+  }
+
+  Future<void> signIn(PhoneAuthCredential credential) async {
+    await FirebaseAuth.instance.signInWithCredential(
+      credential,
+    );
+
+    if (!mounted) return;
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const ShopHomePage(),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    phoneController.dispose();
+    otpController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const OrderTrackingPage();
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Customer Login'),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 35),
+            const Icon(
+              Icons.phone_android,
+              size: 70,
+              color: Colors.green,
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'મોબાઇલ OTPથી Login કરો',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 25),
+            TextField(
+              controller: phoneController,
+              keyboardType: TextInputType.phone,
+              maxLength: 10,
+              decoration: const InputDecoration(
+                labelText: 'મોબાઇલ નંબર (10 અંક)',
+                prefixText: '+91 ',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            ElevatedButton(
+              onPressed: loading ? null : sendOtp,
+              child: const Text('OTP મોકલો'),
+            ),
+            const SizedBox(height: 20),
+            TextField(
+              controller: otpController,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              decoration: const InputDecoration(
+                labelText: 'OTP લખો',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: loading ? null : verifyOtp,
+              child: const Text('OTP ચકાસો અને Login કરો'),
+            ),
+            if (loading)
+              const Center(
+                child: CircularProgressIndicator(),
+              ),
+            if (message.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  message,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
+
 class MaaChamundaApp extends StatelessWidget {
   const MaaChamundaApp({super.key});
 
