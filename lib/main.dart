@@ -2510,10 +2510,38 @@ Text(
   ),
 ),
                         if (status == 'Completed')
-  ElevatedButton.icon(
-    onPressed: () => giveFeedback(order),
-    icon: const Icon(Icons.star),
-    label: const Text('Feedback આપો'),
+  StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+    stream: FirebaseFirestore.instance
+        .collection('orders')
+        .doc(order['documentId'].toString())
+        .collection('feedback')
+        .doc(FirebaseAuth.instance.currentUser!.uid)
+        .snapshots(),
+    builder: (context, snapshot) {
+      if (snapshot.hasData && snapshot.data!.exists) {
+        return const Text(
+          '⭐ Feedback Submitted',
+          style: TextStyle(
+            color: Colors.green,
+            fontWeight: FontWeight.bold,
+          ),
+        );
+      }
+
+      if (snapshot.hasError) {
+        return const Text('Feedback તપાસી શકાયું નથી');
+      }
+
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const CircularProgressIndicator();
+      }
+
+      return ElevatedButton.icon(
+        onPressed: () => giveFeedback(order),
+        icon: const Icon(Icons.star),
+        label: const Text('Feedback આપો'),
+      );
+    },
   ),
                         if (status == 'New')
   TextButton.icon(
