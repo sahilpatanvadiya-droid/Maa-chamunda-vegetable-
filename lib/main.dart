@@ -1541,33 +1541,54 @@ class _AdminDemoPageState extends State<AdminDemoPage> {
             );
           }
 
-          final orders = snapshot.data!.docs;
-          final now = DateTime.now();
+          
+final orders = snapshot.data!.docs;
+final now = DateTime.now();
 
-          final todayOrders = orders.where((doc) {
-            final createdAt =
-                doc.data()['createdAt'] as Timestamp?;
+final todayOrderDocs = orders.where((doc) {
+  final createdAt = doc.data()['createdAt'] as Timestamp?;
 
-            if (createdAt == null) return false;
+  if (createdAt == null) return false;
 
-            final date = createdAt.toDate();
+  final date = createdAt.toDate();
 
-            return date.year == now.year &&
-                date.month == now.month &&
-                date.day == now.day;
-          }).length;
+  return date.year == now.year &&
+      date.month == now.month &&
+      date.day == now.day;
+}).toList();
 
-          double totalSales = 0;
+final todayOrders = todayOrderDocs.length;
 
-          for (final doc in orders) {
-            final data = doc.data();
+double totalSales = 0;
+double todaySales = 0;
+int pendingOrders = 0;
 
-            if (data['status'] != 'Cancelled') {
-              totalSales +=
-                  (data['total'] as num?)?.toDouble() ?? 0;
-            }
-          }
+for (final doc in orders) {
+  final data = doc.data();
+  final status = data['status'];
 
+  if (status == 'New' || status == 'Payment Pending') {
+    pendingOrders++;
+  }
+
+  if (status != 'Cancelled') {
+    final amount = (data['total'] as num?)?.toDouble() ?? 0;
+    totalSales += amount;
+
+    final createdAt = data['createdAt'] as Timestamp?;
+
+    if (createdAt != null) {
+      final date = createdAt.toDate();
+
+      if (date.year == now.year &&
+          date.month == now.month &&
+          date.day == now.day) {
+        todaySales += amount;
+      }
+    }
+  }
+}
+          
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -1633,6 +1654,43 @@ class _AdminDemoPageState extends State<AdminDemoPage> {
                   ),
                 ),
               ),
+              
+              Card(
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.currency_rupee,
+                    size: 35,
+                    color: Colors.teal,
+                  ),
+                  title: const Text('આજનું વેચાણ'),
+                  trailing: Text(
+                    '₹${todaySales.toStringAsFixed(2)}',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+
+              Card(
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.pending_actions,
+                    size: 35,
+                    color: Colors.red,
+                  ),
+                  title: const Text('Pending Orders'),
+                  trailing: Text(
+                    '$pendingOrders',
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+              
 
               const SizedBox(height: 25),
 
