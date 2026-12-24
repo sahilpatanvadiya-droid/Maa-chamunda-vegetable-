@@ -1411,9 +1411,10 @@ TextField(
     );
   }
 }
+
 class AdminDemoPage extends StatefulWidget {
   const AdminDemoPage({super.key});
-  
+
   @override
   State<AdminDemoPage> createState() => _AdminDemoPageState();
 }
@@ -1432,22 +1433,21 @@ class _AdminDemoPageState extends State<AdminDemoPage> {
     });
 
     try {
-  await adminAuth.signInWithEmailAndPassword(
-    email: emailController.text.trim(),
-    password: passwordController.text,
-  );
+      await adminAuth.signInWithEmailAndPassword(
+        email: emailController.text.trim(),
+        password: passwordController.text,
+      );
 
-  await saveAdminFcmToken();
-  listenForAdminTokenRefresh();
-
-} on FirebaseAuthException catch (e) {
-  setState(() {
-    error = e.message ?? 'Login થઈ શક્યું નથી.';
-  });
-} catch (e) {
-  setState(() {
-    error = 'કંઈક ભૂલ થઈ છે.';
-  });
+      await saveAdminFcmToken();
+      listenForAdminTokenRefresh();
+    } on FirebaseAuthException catch (e) {
+      setState(() {
+        error = e.message ?? 'Login થઈ શક્યું નથી.';
+      });
+    } catch (e) {
+      setState(() {
+        error = 'કંઈક ભૂલ થઈ છે.';
+      });
     }
 
     if (mounted) {
@@ -1497,10 +1497,15 @@ class _AdminDemoPageState extends State<AdminDemoPage> {
               ),
               const SizedBox(height: 15),
               if (error.isNotEmpty)
-                Text(error, style: const TextStyle(color: Colors.red)),
+                Text(
+                  error,
+                  style: const TextStyle(color: Colors.red),
+                ),
               ElevatedButton(
                 onPressed: loading ? null : login,
-                child: Text(loading ? 'Please wait...' : 'Login'),
+                child: Text(
+                  loading ? 'Please wait...' : 'Login',
+                ),
               ),
             ],
           ),
@@ -1508,186 +1513,192 @@ class _AdminDemoPageState extends State<AdminDemoPage> {
       );
     }
 
-return Scaffold(
-  appBar: AppBar(
-    title: const Text('Maa Chamunda Admin'),
-    actions: [
-      IconButton(
-        icon: const Icon(Icons.logout),
-        onPressed: () async {
-          await adminAuth.signOut();
-          if (mounted) setState(() {});
-        },
-      ),
-    ],
-  ),
-  body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-    stream: adminFirestore.collection('orders').snapshots(),
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        return Center(
-          child: Text('Dashboard Error: ${snapshot.error}'),
-        );
-      }
-
-      if (!snapshot.hasData) {
-        return const Center(
-          child: CircularProgressIndicator(),
-        );
-      }
-
-      final orders = snapshot.data!.docs;
-      final now = DateTime.now();
-
-      final todayOrders = orders.where((doc) {
-        final createdAt = doc.data()['createdAt'] as Timestamp?;
-        if (createdAt == null) return false;
-
-        final date = createdAt.toDate();
-
-        return date.year == now.year &&
-            date.month == now.month &&
-            date.day == now.day;
-      }).length;
-
-      double totalSales = 0;
-
-      for (final doc in orders) {
-        final data = doc.data();
-
-        if (data['status'] != 'Cancelled') {
-          totalSales +=
-              (data['total'] as num?)?.toDouble() ?? 0;
-        }
-      }
-
-      return ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text(
-            'Admin Dashboard',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 15),
-
-          Card(
-            child: ListTile(
-              leading: const Icon(
-                Icons.shopping_bag,
-                size: 35,
-                color: Colors.blue,
-              ),
-              title: const Text('કુલ ઓર્ડર'),
-              trailing: Text(
-                '${orders.length}',
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-
-          Card(
-            child: ListTile(
-              leading: const Icon(
-                Icons.today,
-                size: 35,
-                color: Colors.orange,
-              ),
-              title: const Text('આજના ઓર્ડર'),
-              trailing: Text(
-                '$todayOrders',
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-
-          Card(
-            child: ListTile(
-              leading: const Icon(
-                Icons.currency_rupee,
-                size: 35,
-                color: Colors.green,
-              ),
-              title: const Text('કુલ વેચાણ'),
-              trailing: Text(
-                '₹${totalSales.toStringAsFixed(2)}',
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 25),
-
-          const Text(
-            'શાકભાજી મેનેજમેન્ટ',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const AddVegetablePage(),
-                ),
-              );
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Maa Chamunda Admin'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () async {
+              await adminAuth.signOut();
+              if (mounted) setState(() {});
             },
-            icon: const Icon(Icons.add),
-            label: const Text('નવી શાકભાજી ઉમેરો'),
-          ),
-
-          const SizedBox(height: 12),
-
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const AdminOrdersPage(),
-                ),
-              );
-            },
-            icon: const Icon(Icons.receipt_long),
-            label: const Text('ગ્રાહકના ઓર્ડર જુઓ'),
-          ),
-
-          const SizedBox(height: 12),
-
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const AdminFeedbackPage(),
-                ),
-              );
-            },
-            icon: const Icon(Icons.star),
-            label: const Text('ગ્રાહકોના Feedback જુઓ'),
           ),
         ],
-      );
-    },
-  ),
-);
-    
+      ),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: adminFirestore.collection('orders').snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(
+              child: Text('Dashboard Error: ${snapshot.error}'),
+            );
+          }
 
+          if (!snapshot.hasData) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          final orders = snapshot.data!.docs;
+          final now = DateTime.now();
+
+          final todayOrders = orders.where((doc) {
+            final createdAt =
+                doc.data()['createdAt'] as Timestamp?;
+
+            if (createdAt == null) return false;
+
+            final date = createdAt.toDate();
+
+            return date.year == now.year &&
+                date.month == now.month &&
+                date.day == now.day;
+          }).length;
+
+          double totalSales = 0;
+
+          for (final doc in orders) {
+            final data = doc.data();
+
+            if (data['status'] != 'Cancelled') {
+              totalSales +=
+                  (data['total'] as num?)?.toDouble() ?? 0;
+            }
+          }
+
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              const Text(
+                'Admin Dashboard',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 15),
+
+              Card(
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.shopping_bag,
+                    size: 35,
+                    color: Colors.blue,
+                  ),
+                  title: const Text('કુલ ઓર્ડર'),
+                  trailing: Text(
+                    '${orders.length}',
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+
+              Card(
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.today,
+                    size: 35,
+                    color: Colors.orange,
+                  ),
+                  title: const Text('આજના ઓર્ડર'),
+                  trailing: Text(
+                    '$todayOrders',
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+
+              Card(
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.currency_rupee,
+                    size: 35,
+                    color: Colors.green,
+                  ),
+                  title: const Text('કુલ વેચાણ'),
+                  trailing: Text(
+                    '₹${totalSales.toStringAsFixed(2)}',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 25),
+
+              const Text(
+                'શાકભાજી મેનેજમેન્ટ',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          const AddVegetablePage(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.add),
+                label: const Text('નવી શાકભાજી ઉમેરો'),
+              ),
+
+              const SizedBox(height: 12),
+
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          const AdminOrdersPage(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.receipt_long),
+                label: const Text('ગ્રાહકના ઓર્ડર જુઓ'),
+              ),
+
+              const SizedBox(height: 12),
+
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          const AdminFeedbackPage(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.star),
+                label: const Text('ગ્રાહકોના Feedback જુઓ'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+  
 class AdminFeedbackPage extends StatelessWidget {
   const AdminFeedbackPage({super.key});
 
