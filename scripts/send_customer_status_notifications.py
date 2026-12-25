@@ -79,6 +79,9 @@ def main():
         if status not in NOTIFIABLE_STATUSES:
             continue
 
+        if not data.get("statusUpdatedAt"):
+            continue
+
         if data.get("customerNotifiedStatus") == status:
             continue
 
