@@ -2093,9 +2093,10 @@ ElevatedButton.icon(
                           if (newStatus == null) return;
 
                           try {
-                            await doc.reference.update({
-                              'status': newStatus,
-                            });
+  await doc.reference.update({
+    'status': newStatus,
+    'statusUpdatedAt': FieldValue.serverTimestamp(),
+  });
 
                             if (!context.mounted) return;
 
