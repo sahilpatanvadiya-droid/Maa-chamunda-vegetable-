@@ -220,20 +220,39 @@ class _CustomerLoginPageState
     }
   }
 
-  Future<void> signIn(PhoneAuthCredential credential) async {
-    await FirebaseAuth.instance.signInWithCredential(
-      credential,
-    );
+  
+Future<void> signIn(PhoneAuthCredential credential) async {
+  final userCredential =
+      await FirebaseAuth.instance.signInWithCredential(credential);
 
-    if (!mounted) return;
+  final user = userCredential.user;
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const ShopHomePage(),
-      ),
-    );
+  if (user != null) {
+    final token = await FirebaseMessaging.instance.getToken();
+
+    if (token != null) {
+      await FirebaseFirestore.instance
+          .collection('customerDevices')
+          .doc(user.uid)
+          .set({
+        'uid': user.uid,
+        'phone': user.phoneNumber,
+        'token': token,
+        'createdAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    }
   }
+
+  if (!mounted) return;
+
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const ShopHomePage(),
+    ),
+  );
+}
+  
 
   @override
   void dispose() {
