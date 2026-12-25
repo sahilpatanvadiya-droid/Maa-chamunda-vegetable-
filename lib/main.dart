@@ -953,34 +953,45 @@ class _CheckoutPageState extends State<CheckoutPage> {
 void initState() {
   super.initState();
 
-  final verifiedPhone =
-      FirebaseAuth.instance.currentUser?.phoneNumber;
-
   phone.text =
       verifiedPhone?.replaceFirst('+91', '') ?? '';
 }
-  String payment = 'Cash on Delivery';
-  Future<void> openUpiPayment() async {
+  
+String? get verifiedPhone =>
+    FirebaseAuth.instance.currentUser?.phoneNumber;
+
+String payment = 'Cash on Delivery';
+
+Future<void> openUpiPayment() async {
   final uri = Uri.parse(
     'upi://pay?pa=9106827825-t6c3@axl&pn=Maa%20Chamunda%20Vegetable&am=${widget.subtotal + deliveryFee}&cu=INR',
   );
 
-  await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-  int get km => (double.tryParse(distance.text) ?? 0).ceil().clamp(0, 1000);
-  int get deliveryFee {
-    if (widget.subtotal >= 499) return (km - 3).clamp(0, 1000) * 10;
-    return km * 10;
-  }
+  await launchUrl(
+    uri,
+    mode: LaunchMode.externalApplication,
+  );
+}
 
-  @override
-  void dispose() {
-    name.dispose();
-    phone.dispose();
-    address.dispose();
-    distance.dispose();
-    super.dispose();
+int get km =>
+    (double.tryParse(distance.text) ?? 0).ceil().clamp(0, 1000);
+
+int get deliveryFee {
+  if (widget.subtotal >= 499) {
+    return (km - 3).clamp(0, 1000) * 10;
   }
+  return km * 10;
+}
+
+@override
+void dispose() {
+  name.dispose();
+  phone.dispose();
+  address.dispose();
+  distance.dispose();
+  super.dispose();
+}
+  
     Future<bool> placeOrder() async {
   try {
     final user = FirebaseAuth.instance.currentUser;
@@ -1002,6 +1013,7 @@ void initState() {
   'customerName': name.text.trim(),
   'phone': phoneNumber,
   'phoneE164': verifiedPhone,
+  'statusUpdatedAt': FieldValue.serverTimestamp(),
   'address': address.text.trim(),
   'latitude': selectedLatitude,
   'longitude': selectedLongitude,
