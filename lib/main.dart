@@ -1012,7 +1012,7 @@ void dispose() {
   'trackingId': trackingId,
   'customerName': name.text.trim(),
   'phone': phoneNumber,
-  'phoneE164': verifiedPhone,
+  'phoneE164': '+91${phoneNumber.trim()}',
   'statusUpdatedAt': FieldValue.serverTimestamp(),
   'address': address.text.trim(),
   'latitude': selectedLatitude,
