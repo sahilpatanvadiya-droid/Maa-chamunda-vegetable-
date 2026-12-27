@@ -2106,9 +2106,10 @@ ElevatedButton.icon(
 
                           try {
   await doc.reference.update({
-    'status': newStatus,
-    'statusUpdatedAt': FieldValue.serverTimestamp(),
-  });
+  'status': newStatus,
+  'statusUpdatedAt': FieldValue.serverTimestamp(),
+  'customerStatusNotificationPending': true,
+});
 
                             if (!context.mounted) return;
 
