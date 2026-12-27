@@ -54,6 +54,16 @@ def claim_status_notification(transaction, order_ref, status):
 def main():
     print("Checking pending customer notifications...")
 
+    orders = list(
+        db.collection("orders").where(
+            "customerStatusNotificationPending", "==", True
+        ).stream()
+    )
+
+    if not orders:
+        print("No pending customer notifications.")
+        return
+
     devices = db.collection("customerDevices").stream()
 
     device_map = {}
@@ -67,10 +77,6 @@ def main():
             device_map[phone] = token
 
     print("Customer devices found:", len(device_map))
-
-    orders = db.collection("orders").where(
-        "customerStatusNotificationPending", "==", True
-    ).stream()
 
     for order_doc in orders:
         data = order_doc.to_dict() or {}
