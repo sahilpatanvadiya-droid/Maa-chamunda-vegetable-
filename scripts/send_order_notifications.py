@@ -42,6 +42,35 @@ def claim_order(transaction, order_ref):
 def main():
     print("Checking eligible new orders...")
 
+    # પહેલાં માત્ર Eligible Orders વાંચો.
+    orders = list(
+        db.collection("orders").where(
+            "notificationEligible", "==", True
+        ).stream()
+    )
+
+    eligible_orders = []
+
+    for order in orders:
+        data = order.to_dict() or {}
+
+        if data.get("status") not in ["New", "Payment Pending"]:
+            continue
+
+        if data.get("notificationSent") is True:
+            continue
+
+        if not data.get("createdAt"):
+            print("Skipping order without createdAt:", order.id)
+            continue
+
+        eligible_orders.append(order)
+
+    # કોઈ Eligible Order ન હોય તો Admin Devices વાંચવાની જરૂર નથી.
+    if not eligible_orders:
+        print("No eligible new orders.")
+        return
+
     devices = db.collection("adminDevices").stream()
 
     tokens = list(dict.fromkeys(
@@ -56,23 +85,9 @@ def main():
         print("No admin devices found.")
         return
 
-    orders = db.collection("orders").where(
-        "notificationEligible", "==", True
-    ).stream()
-
-    for order in orders:
+    for order in eligible_orders:
         data = order.to_dict() or {}
         order_ref = order.reference
-
-        if data.get("status") not in ["New", "Payment Pending"]:
-            continue
-
-        if data.get("notificationSent") is True:
-            continue
-
-        if not data.get("createdAt"):
-            print("Skipping order without createdAt:", order.id)
-            continue
 
         already_sent = data.get("notificationSentTokens", [])
 
@@ -138,7 +153,6 @@ def main():
                 update_data["notificationSent"] = True
                 update_data["notificationEligible"] = False
 
-            # સફળ Tokenની માહિતી હંમેશાં સેવ કરો.
             order_ref.update(update_data)
 
             print(
