@@ -33,7 +33,7 @@ def claim_status_notification(transaction, order_ref, status):
     if data.get("status") != status:
         return False
 
-    if data.get("customerNotifiedStatus") == status:
+    if data.get("customerStatusNotificationPending") is not True:
         return False
 
     now = datetime.now(timezone.utc)
@@ -52,7 +52,7 @@ def claim_status_notification(transaction, order_ref, status):
 
 
 def main():
-    print("Checking customer order status...")
+    print("Checking pending customer notifications...")
 
     devices = db.collection("customerDevices").stream()
 
@@ -68,28 +68,23 @@ def main():
 
     print("Customer devices found:", len(device_map))
 
-    orders = db.collection("orders").stream()
+    orders = db.collection("orders").where(
+        "customerStatusNotificationPending", "==", True
+    ).stream()
 
     for order_doc in orders:
         data = order_doc.to_dict() or {}
         order_ref = order_doc.reference
-
         status = data.get("status")
 
         if status not in NOTIFIABLE_STATUSES:
-            continue
-
-        if not data.get("statusUpdatedAt"):
-            continue
-
-        if data.get("customerNotifiedStatus") == status:
             continue
 
         phone = data.get("phoneE164")
         token = device_map.get(phone)
 
         if not token:
-            print("Customer device not found for order:", order_doc.id)
+            print("Customer device not found:", order_doc.id)
             continue
 
         transaction = db.transaction()
@@ -117,6 +112,7 @@ def main():
 
             order_ref.update({
                 "customerNotifiedStatus": status,
+                "customerStatusNotificationPending": False,
                 "customerStatusLock": None,
                 "customerStatusLockUntil": None,
                 "customerStatusNotificationAt":
@@ -145,4 +141,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
   
