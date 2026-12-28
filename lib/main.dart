@@ -2005,6 +2005,7 @@ Widget build(BuildContext context) {
       stream: adminFirestore
           .collection('orders')
           .orderBy('createdAt', descending: true)
+          .limit(20)
           .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
