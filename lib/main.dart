@@ -1087,33 +1087,14 @@ return true;
                   labelText: 'Mobile number', border: OutlineInputBorder())),
           const SizedBox(height: 10),
           TextField(
-              controller: address,
-              maxLines: 2,
-              decoration: const InputDecoration(
-                  labelText: 'Full delivery address',
-                  border: OutlineInputBorder())),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-             onPressed: () async {
-  final result = await Navigator.push<Map<String, double>>(
-    context,
-    MaterialPageRoute(
-      builder: (context) => const MapPickerPage(),
-    ),
-  );
-
-  if (result != null &&
-    result['latitude'] != null &&
-    result['longitude'] != null) {
-  setState(() {
-    selectedLatitude = result['latitude'];
-    selectedLongitude = result['longitude'];
-  });
-  }
- },
-          icon: const Icon(Icons.location_on),
-          label: const Text('Map પર લોકેશન પસંદ કરો'),
-         ),
+  controller: address,
+  maxLines: 3,
+  decoration: const InputDecoration(
+    labelText: 'ઘર નંબર સાથે પૂરું સરનામું',
+    hintText: 'ઘર નંબર, સોસાયટી, રોડ, વિસ્તાર, શહેર, પિનકોડ',
+    border: OutlineInputBorder(),
+  ),
+),
           const SizedBox(height: 18),
           const Text('Distance from shop (KM)',
               style: TextStyle(fontWeight: FontWeight.w600)),
@@ -1154,14 +1135,12 @@ return true;
             onPressed: () async {
   if (name.text.trim().isEmpty ||
     phone.text.trim().length != 10 ||
-    address.text.trim().isEmpty ||
-    km <= 0 ||
-    selectedLatitude == null ||
-    selectedLongitude == null) {
+    address.text.trim().length < 10 ||
+    km <= 0 ){
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(
-        'Please enter valid details and select your location on the map.',
+        'Please enter valid name, mobile number and full address.',
     ),
     ),
     );
@@ -2058,20 +2037,24 @@ Widget build(BuildContext context) {
 
 ElevatedButton.icon(
   onPressed: () async {
-    final latitude = order['latitude'];
-    final longitude = order['longitude'];
+    final customerAddress =
+        order['address']?.toString().trim() ?? '';
 
-    if (latitude == null || longitude == null) {
+    if (customerAddress.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('ગ્રાહકનું લોકેશન ઉપલબ્ધ નથી.'),
+          content: Text('ગ્રાહકનું સરનામું ઉપલબ્ધ નથી.'),
         ),
       );
       return;
     }
 
+    final query = Uri.encodeComponent(
+      '$customerAddress, Gujarat, India',
+    );
+
     final url = Uri.parse(
-      'https://www.google.com/maps/dir/?api=1&destination=$latitude,$longitude',
+      'https://www.google.com/maps/dir/?api=1&destination=$query',
     );
 
     await launchUrl(
