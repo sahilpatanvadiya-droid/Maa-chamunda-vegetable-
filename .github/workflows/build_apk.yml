@@ -41,7 +41,9 @@ jobs:
         run: flutter pub get
 
       - name: Build APK
-        run: flutter build apk --release -t lib/main.dart
+        run: |
+         flutter build apk --release -t lib/main.dart \
+         --dart-define=MAPS_API_KEY=${{ secrets.MAPS_DEMO_KEY }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
