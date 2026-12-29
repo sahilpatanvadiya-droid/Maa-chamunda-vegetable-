@@ -31,3 +31,12 @@ flutter_launcher_icons:
   android: true
   ios: false 
   image_path: "assets/app_icon.png"
+
+flutter_native_splash:
+  color: "#F2F9E8"
+  image: assets/splash_screen.png
+  android: true
+  ios: false
+  android_12:
+    color: "#F2F9E8"
+    image: assets/app_icon.png
