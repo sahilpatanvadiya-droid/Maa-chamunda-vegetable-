@@ -943,12 +943,16 @@ class CheckoutPage extends StatefulWidget {
 }
 
 class _CheckoutPageState extends State<CheckoutPage> {
+  static const String mapsApiKey =
+    String.fromEnvironment('MAPS_API_KEY');
+
+bool calculatingDistance = false;
   double? selectedLatitude;
   double? selectedLongitude;
   final name = TextEditingController();
   final phone = TextEditingController();
   final address = TextEditingController();
-  final distance = TextEditingController(text: '2');
+  final distance = TextEditingController();
   @override
 void initState() {
   super.initState();
@@ -961,6 +965,95 @@ String? get verifiedPhone =>
     FirebaseAuth.instance.currentUser?.phoneNumber;
 
 String payment = 'Cash on Delivery';
+  
+Future<void> calculateDistance() async {
+  if (address.text.trim().length < 10) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('કૃપા કરીને પૂરું સરનામું લખો.'),
+      ),
+    );
+    return;
+  }
+
+  if (mapsApiKey.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Google Maps Demo Key ઉપલબ્ધ નથી.'),
+      ),
+    );
+    return;
+  }
+
+  setState(() => calculatingDistance = true);
+
+  try {
+    final url = Uri.parse(
+      'https://routes.googleapis.com/directions/v2:computeRoutes',
+    );
+
+    final response = await http.post(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': mapsApiKey,
+        'X-Goog-FieldMask': 'routes.distanceMeters',
+      },
+      body: jsonEncode({
+        'origin': {
+          'address':
+              'Near Chamunda Mata Mandir, Zadeshwar Road, Bharuch, Gujarat, India',
+        },
+        'destination': {
+          'address': '${address.text.trim()}, Gujarat, India',
+        },
+        'travelMode': 'DRIVE',
+        'routingPreference': 'TRAFFIC_UNAWARE',
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      final routes = data['routes'] as List? ?? [];
+
+      if (routes.isEmpty) {
+        throw Exception('રસ્તો મળ્યો નથી. સરનામું તપાસો.');
+      }
+
+      final meters = routes.first['distanceMeters'] as num;
+      final kmValue = meters / 1000;
+
+      if (!mounted) return;
+
+      setState(() {
+        distance.text = kmValue.toStringAsFixed(2);
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'દુકાનથી ઘરનું અંતર: ${kmValue.toStringAsFixed(2)} KM',
+          ),
+        ),
+      );
+    } else {
+      throw Exception(
+        'Google Maps Error: ${response.statusCode}',
+      );
+    }
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('અંતર ગણવામાં ભૂલ: $e')),
+    );
+  } finally {
+    if (mounted) {
+      setState(() => calculatingDistance = false);
+    }
+  }
+}
+  
 
 Future<void> openUpiPayment() async {
   final uri = Uri.parse(
@@ -1100,16 +1193,42 @@ return true;
               style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           TextField(
-            controller: distance,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-              helperText:
-                  'Demo input only. Google Maps distance will be connected later.',
+  controller: distance,
+  readOnly: true,
+  decoration: const InputDecoration(
+    border: OutlineInputBorder(),
+    labelText: 'દુકાનથી ઘરનું અંતર (KM)',
+    hintText: 'પહેલાં અંતર ગણો',
+    helperText: 'Google Mapsથી અંતર આપમેળે ગણાશે.',
+    suffixIcon: Icon(Icons.lock_outline),
+  ),
+),
+          const SizedBox(height: 10),
+
+SizedBox(
+  width: double.infinity,
+  child: ElevatedButton.icon(
+    onPressed: calculatingDistance
+        ? null
+        : calculateDistance,
+    icon: calculatingDistance
+        ? const SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
             ),
-          ),
-          const SizedBox(height: 12),
+          )
+        : const Icon(Icons.directions),
+    label: Text(
+      calculatingDistance
+          ? 'અંતર ગણાઈ રહ્યું છે...'
+          : 'દુકાનથી ઘરનું અંતર ગણો',
+    ),
+  ),
+),
+
+const SizedBox(height: 12),
           const Text('Payment method',
               style: TextStyle(fontWeight: FontWeight.w600)),
           RadioListTile<String>(
