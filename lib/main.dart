@@ -442,10 +442,13 @@ class _ShopHomePageState extends State<ShopHomePage> {
           loadingVegetables = false;
           categories = [
   'બધા',
-  ...loaded
-      .map((v) => v.category)
-      .where((c) => c.isNotEmpty)
-      .toSet()
+  'પાંદડાવાળા શાક',
+  'મૂળવાળા શાક',
+  'કંદવાળા શાક',
+  'ફળવાળા શાક',
+  'ફૂલવાળા શાક',
+  'મસાલાવાળા શાક',
+  'અન્ય',
 ];
         });
       },
