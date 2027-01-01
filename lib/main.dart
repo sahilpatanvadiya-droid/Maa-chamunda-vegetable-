@@ -1423,13 +1423,47 @@ TextField(
   ),
 ),
             const SizedBox(height: 12),
-TextField(
-  controller: categoryController,
+
+DropdownButtonFormField<String>(
   decoration: const InputDecoration(
-    labelText: 'શાકભાજીનો પ્રકાર (જેમ કે પાંદડાવાળા, મૂળવાળા)',
+    labelText: 'શાકભાજીનો પ્રકાર પસંદ કરો',
     border: OutlineInputBorder(),
   ),
+  items: const [
+    DropdownMenuItem(
+      value: 'પાંદડાવાળા શાક',
+      child: Text('પાંદડાવાળા શાક'),
+    ),
+    DropdownMenuItem(
+      value: 'મૂળવાળા શાક',
+      child: Text('મૂળવાળા શાક'),
+    ),
+    DropdownMenuItem(
+      value: 'કંદવાળા શાક',
+      child: Text('કંદવાળા શાક'),
+    ),
+    DropdownMenuItem(
+      value: 'ફળવાળા શાક',
+      child: Text('ફળવાળા શાક'),
+    ),
+    DropdownMenuItem(
+      value: 'ફૂલવાળા શાક',
+      child: Text('ફૂલવાળા શાક'),
+    ),
+    DropdownMenuItem(
+      value: 'મસાલાવાળા શાક',
+      child: Text('મસાલાવાળા શાક'),
+    ),
+    DropdownMenuItem(
+      value: 'અન્ય',
+      child: Text('અન્ય'),
+    ),
+  ],
+  onChanged: (value) {
+    categoryController.text = value ?? '';
+  },
 ),
+            
 
             const SizedBox(height: 20),
 
@@ -3603,13 +3637,58 @@ class _EditVegetablePageState
             ),
             const SizedBox(height: 12),
 
-            TextField(
-              controller: categoryController,
-              decoration: const InputDecoration(
-                labelText: 'શાકભાજીનો પ્રકાર',
-                border: OutlineInputBorder(),
-              ),
-            ),
+            
+DropdownButtonFormField<String>(
+  initialValue: [
+    'પાંદડાવાળા શાક',
+    'મૂળવાળા શાક',
+    'કંદવાળા શાક',
+    'ફળવાળા શાક',
+    'ફૂલવાળા શાક',
+    'મસાલાવાળા શાક',
+    'અન્ય',
+  ].contains(categoryController.text)
+      ? categoryController.text
+      : null,
+  decoration: const InputDecoration(
+    labelText: 'શાકભાજીનો પ્રકાર પસંદ કરો',
+    border: OutlineInputBorder(),
+  ),
+  items: const [
+    DropdownMenuItem(
+      value: 'પાંદડાવાળા શાક',
+      child: Text('પાંદડાવાળા શાક'),
+    ),
+    DropdownMenuItem(
+      value: 'મૂળવાળા શાક',
+      child: Text('મૂળવાળા શાક'),
+    ),
+    DropdownMenuItem(
+      value: 'કંદવાળા શાક',
+      child: Text('કંદવાળા શાક'),
+    ),
+    DropdownMenuItem(
+      value: 'ફળવાળા શાક',
+      child: Text('ફળવાળા શાક'),
+    ),
+    DropdownMenuItem(
+      value: 'ફૂલવાળા શાક',
+      child: Text('ફૂલવાળા શાક'),
+    ),
+    DropdownMenuItem(
+      value: 'મસાલાવાળા શાક',
+      child: Text('મસાલાવાળા શાક'),
+    ),
+    DropdownMenuItem(
+      value: 'અન્ય',
+      child: Text('અન્ય'),
+    ),
+  ],
+  onChanged: (value) {
+    categoryController.text = value ?? '';
+  },
+),
+            
 
             const SizedBox(height: 20),
 
