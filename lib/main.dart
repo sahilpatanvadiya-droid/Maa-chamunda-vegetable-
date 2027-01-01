@@ -1849,6 +1849,20 @@ for (final doc in orders) {
 
               const SizedBox(height: 12),
 
+ElevatedButton.icon(
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            const AdminDeleteVegetablePage(),
+      ),
+    );
+  },
+  icon: const Icon(Icons.delete),
+  label: const Text('શાકભાજી ડિલીટ કરો'),
+), 
+
               ElevatedButton.icon(
                 onPressed: () {
                   Navigator.push(
@@ -3162,6 +3176,164 @@ class _MapPickerPageState extends State<MapPickerPage> {
     );
   }
 }
+class AdminDeleteVegetablePage extends StatelessWidget {
+  const AdminDeleteVegetablePage({super.key});
 
+  Future<void> deleteVegetable(
+    BuildContext context,
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) async {
+    final data = doc.data()!;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('શાકભાજી ડિલીટ કરો?'),
+          content: Text(
+            '${data['gu'] ?? data['en'] ?? ''} ડિલીટ કરવી છે?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('ના'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('હા, ડિલીટ કરો'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirm != true) return;
+
+    try {
+      await adminFirestore
+          .collection('vegetables')
+          .doc(doc.id)
+          .delete();
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('શાકભાજી સફળતાપૂર્વક ડિલીટ થઈ ગઈ!'),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ભૂલ: $e')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('શાકભાજી ડિલીટ કરો'),
+      ),
+      body: StreamBuilder<
+          QuerySnapshot<Map<String, dynamic>>>(
+        stream: adminFirestore
+            .collection('vegetables')
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(
+              child: Text('ડેટા લોડ કરવામાં ભૂલ થઈ.'),
+            );
+          }
+
+          if (snapshot.connectionState ==
+              ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          final vegetables = snapshot.data!.docs;
+
+          if (vegetables.isEmpty) {
+            return const Center(
+              child: Text('કોઈ શાકભાજી ઉપલબ્ધ નથી.'),
+            );
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(12),
+            itemCount: vegetables.length,
+            itemBuilder: (context, index) {
+              final doc = vegetables[index];
+              final data = doc.data();
+
+              return Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                child: ListTile(
+                  leading: data['imageUrl'] != null &&
+                          data['imageUrl']
+                              .toString()
+                              .isNotEmpty
+                      ? Image.network(
+                          data['imageUrl'],
+                          width: 50,
+                          height: 50,
+                          fit: BoxFit.cover,
+                          errorBuilder: (
+                            context,
+                            error,
+                            stackTrace,
+                          ) {
+                            return const Icon(
+                              Icons.eco,
+                              size: 35,
+                            );
+                          },
+                        )
+                      : const Icon(
+                          Icons.eco,
+                          size: 35,
+                        ),
+                  title: Text(
+                    data['gu'] ?? data['en'] ?? '',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  subtitle: Text(
+                    '250g: ₹${data['price250'] ?? 0} | '
+                    '500g: ₹${data['price500'] ?? 0} | '
+                    '1kg: ₹${data['price1kg'] ?? 0}',
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(
+                      Icons.delete,
+                      color: Colors.red,
+                    ),
+                    onPressed: () {
+                      deleteVegetable(context, doc);
+                    },
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
 
 
