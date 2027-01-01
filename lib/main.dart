@@ -3455,7 +3455,7 @@ class _EditVegetablePageState
     });
 
     try {
-      String updatedImageUrl = imageUrl;
+      String? updatedImageUrl = imageUrl;
 
       if (selectedImage != null) {
         updatedImageUrl =
