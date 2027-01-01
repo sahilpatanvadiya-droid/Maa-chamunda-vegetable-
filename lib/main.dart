@@ -1121,6 +1121,8 @@ void dispose() {
   'payment': payment,
   'status': payment == 'UPI' ? 'Payment Pending' : 'New',
   'notificationEligible': true,
+  'notificationSent': false,
+  'notificationSentTokens': [],
   'createdAt': FieldValue.serverTimestamp(),
 });
       if (!mounted) return false;
