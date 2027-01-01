@@ -1,3 +1,4 @@
+
 name: Build Android APK
 
 on:
@@ -25,8 +26,49 @@ jobs:
         with:
           channel: stable
           cache: true
+
       - name: Create Android platform
         run: flutter create --platforms=android .
+
+      - name: Install Android SDK 37
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37"
+
+      - name: Configure Android SDK and Desugaring
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("android/app/build.gradle.kts")
+          s = p.read_text()
+
+          s = s.replace(
+              "compileSdk = flutter.compileSdkVersion",
+              "compileSdk = 37"
+          )
+
+          if "compileSdk = 37" not in s:
+              raise Exception("compileSdk 37 setting not found")
+
+          if "isCoreLibraryDesugaringEnabled" not in s:
+              s = s.replace(
+                  "compileOptions {",
+                  "compileOptions {\n        isCoreLibraryDesugaringEnabled = true",
+                  1
+              )
+
+          if "coreLibraryDesugaring(" not in s:
+              s += '''
+          
+          dependencies {
+              coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+          }
+          '''
+
+          p.write_text(s)
+          PY
+
       - name: Copy Firebase config
         run: |
           mkdir -p android/app
@@ -39,18 +81,21 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
       - name: Generate App Icon
         run: dart run flutter_launcher_icons
+
       - name: Generate Splash Screen
         run: dart run flutter_native_splash:create
 
       - name: Build APK
         run: |
-         flutter build apk --release -t lib/main.dart \
-         --dart-define=MAPS_API_KEY=${{ secrets.MAPS_DEMO_KEY }}
+          flutter build apk --release -t lib/main.dart \
+          --dart-define=MAPS_API_KEY=${{ secrets.MAPS_DEMO_KEY }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: maa-chamunda-vegetable-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          
