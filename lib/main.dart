@@ -3317,20 +3317,315 @@ class AdminDeleteVegetablePage extends StatelessWidget {
                     '500g: ₹${data['price500'] ?? 0} | '
                     '1kg: ₹${data['price1kg'] ?? 0}',
                   ),
-                  trailing: IconButton(
-                    icon: const Icon(
-                      Icons.delete,
-                      color: Colors.red,
-                    ),
-                    onPressed: () {
-                      deleteVegetable(context, doc);
-                    },
-                  ),
+                  trailing: Row(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    IconButton(
+      icon: const Icon(
+        Icons.edit,
+        color: Colors.blue,
+      ),
+      onPressed: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) =>
+                EditVegetablePage(doc: doc),
+          ),
+        );
+      },
+    ),
+    IconButton(
+      icon: const Icon(
+        Icons.delete,
+        color: Colors.red,
+      ),
+      onPressed: () {
+        deleteVegetable(context, doc);
+      },
+    ),
+  ],
+),
                 ),
               );
             },
           );
         },
+      ),
+    );
+  }
+}
+
+class EditVegetablePage extends StatefulWidget {
+  final DocumentSnapshot<Map<String, dynamic>> doc;
+
+  const EditVegetablePage({
+    super.key,
+    required this.doc,
+  });
+
+  @override
+  State<EditVegetablePage> createState() =>
+      _EditVegetablePageState();
+}
+
+class _EditVegetablePageState
+    extends State<EditVegetablePage> {
+  final guController = TextEditingController();
+  final hiController = TextEditingController();
+  final enController = TextEditingController();
+  final price250Controller = TextEditingController();
+  final price500Controller = TextEditingController();
+  final price1kgController = TextEditingController();
+  final categoryController = TextEditingController();
+
+  XFile? selectedImage;
+  late String imageUrl;
+  bool uploading = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final data = widget.doc.data()!;
+
+    guController.text = data['gu'] ?? '';
+    hiController.text = data['hi'] ?? '';
+    enController.text = data['en'] ?? '';
+    price250Controller.text =
+        (data['price250'] ?? '').toString();
+    price500Controller.text =
+        (data['price500'] ?? '').toString();
+    price1kgController.text =
+        (data['price1kg'] ?? '').toString();
+    categoryController.text = data['category'] ?? '';
+    imageUrl = data['imageUrl'] ?? '';
+  }
+
+  @override
+  void dispose() {
+    guController.dispose();
+    hiController.dispose();
+    enController.dispose();
+    price250Controller.dispose();
+    price500Controller.dispose();
+    price1kgController.dispose();
+    categoryController.dispose();
+    super.dispose();
+  }
+
+  Future<void> saveChanges() async {
+    if (guController.text.trim().isEmpty ||
+        hiController.text.trim().isEmpty ||
+        enController.text.trim().isEmpty ||
+        price250Controller.text.trim().isEmpty ||
+        price500Controller.text.trim().isEmpty ||
+        price1kgController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('બધી માહિતી ભરો.'),
+        ),
+      );
+      return;
+    }
+
+    final price250 =
+        int.tryParse(price250Controller.text.trim());
+    final price500 =
+        int.tryParse(price500Controller.text.trim());
+    final price1kg =
+        int.tryParse(price1kgController.text.trim());
+
+    if (price250 == null ||
+        price250 <= 0 ||
+        price500 == null ||
+        price500 <= 0 ||
+        price1kg == null ||
+        price1kg <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ત્રણેય ભાવ યોગ્ય રીતે લખો.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      uploading = true;
+    });
+
+    try {
+      String updatedImageUrl = imageUrl;
+
+      if (selectedImage != null) {
+        updatedImageUrl =
+            await uploadVegetableImage(selectedImage!);
+      }
+
+      await adminFirestore
+          .collection('vegetables')
+          .doc(widget.doc.id)
+          .update({
+        'gu': guController.text.trim(),
+        'hi': hiController.text.trim(),
+        'en': enController.text.trim(),
+        'price250': price250,
+        'price500': price500,
+        'price1kg': price1kg,
+        'price': price1kg,
+        'category': categoryController.text.trim(),
+        'imageUrl': updatedImageUrl,
+      });
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('શાકભાજીની માહિતી અપડેટ થઈ ગઈ!'),
+        ),
+      );
+
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ભૂલ: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          uploading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('શાકભાજી એડિટ કરો'),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            if (selectedImage != null)
+              Image.file(
+                File(selectedImage!.path),
+                height: 120,
+              )
+            else if (imageUrl.isNotEmpty)
+              Image.network(
+                imageUrl,
+                height: 120,
+                errorBuilder: (context, error, stackTrace) =>
+                    const Icon(Icons.eco, size: 50),
+              )
+            else
+              const Icon(Icons.eco, size: 50),
+
+            const SizedBox(height: 12),
+
+            ElevatedButton.icon(
+              onPressed: uploading
+                  ? null
+                  : () async {
+                      final image = await pickVegetableImage();
+
+                      if (image != null && mounted) {
+                        setState(() {
+                          selectedImage = image;
+                        });
+                      }
+                    },
+              icon: const Icon(Icons.photo),
+              label: const Text('નવો ફોટો પસંદ કરો'),
+            ),
+
+            const SizedBox(height: 12),
+
+            TextField(
+              controller: guController,
+              decoration: const InputDecoration(
+                labelText: 'ગુજરાતી નામ',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            TextField(
+              controller: hiController,
+              decoration: const InputDecoration(
+                labelText: 'हिंदी नाम',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            TextField(
+              controller: enController,
+              decoration: const InputDecoration(
+                labelText: 'English Name',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            TextField(
+              controller: price250Controller,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: '250 ગ્રામનો ભાવ (₹)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            TextField(
+              controller: price500Controller,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: '500 ગ્રામનો ભાવ (₹)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            TextField(
+              controller: price1kgController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: '1 કિલોનો ભાવ (₹)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            TextField(
+              controller: categoryController,
+              decoration: const InputDecoration(
+                labelText: 'શાકભાજીનો પ્રકાર',
+                border: OutlineInputBorder(),
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: uploading ? null : saveChanges,
+                child: Text(
+                  uploading
+                      ? 'અપડેટ થઈ રહ્યું છે...'
+                      : 'ફેરફાર સેવ કરો',
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
