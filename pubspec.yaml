@@ -14,7 +14,7 @@ dependencies:
   cloud_firestore: ^7.2.0
   firebase_auth: ^7.1.0
   firebase_messaging: ^17.1.0
-  flutter_local_notifications: ^23.2.0
+  flutter_local_notifications: ^21.0.0
   url_launcher: ^6.3.2
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
@@ -41,3 +41,4 @@ flutter_native_splash:
   android_12:
     color: "#F2F9E8"
     image: assets/app_icon.png
+    
