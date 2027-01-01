@@ -10,6 +10,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:async';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 late final FirebaseApp adminFirebaseApp;
@@ -21,55 +22,130 @@ Future<void> firebaseMessagingBackgroundHandler(
 ) async {
   await Firebase.initializeApp();
 }
+
 final GlobalKey<NavigatorState> navigatorKey =
     GlobalKey<NavigatorState>();
+
+final FlutterLocalNotificationsPlugin localNotifications =
+    FlutterLocalNotificationsPlugin();
+
+Future<void> initializeLocalNotifications() async {
+  const androidSettings =
+      AndroidInitializationSettings('@mipmap/ic_launcher');
+
+  const initializationSettings = InitializationSettings(
+    android: androidSettings,
+  );
+
+  await localNotifications.initialize(
+    settings: initializationSettings,
+  );
+
+  const channel = AndroidNotificationChannel(
+    'orders_channel',
+    'Order Notifications',
+    description: 'New vegetable orders',
+    importance: Importance.max,
+  );
+
+  final androidPlugin = localNotifications
+      .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+
+  await androidPlugin?.createNotificationChannel(channel);
+  await androidPlugin?.requestNotificationsPermission();
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp();
 
+  await initializeLocalNotifications();
+
   adminFirebaseApp = await Firebase.initializeApp(
     name: 'adminApp',
     options: Firebase.app().options,
   );
 
-  adminAuth = FirebaseAuth.instanceFor(app: adminFirebaseApp);
-  adminFirestore =
-      FirebaseFirestore.instanceFor(app: adminFirebaseApp);
-    await FirebaseMessaging.instance.requestPermission();
+  adminAuth = FirebaseAuth.instanceFor(
+    app: adminFirebaseApp,
+  );
+
+  adminFirestore = FirebaseFirestore.instanceFor(
+    app: adminFirebaseApp,
+  );
+
+  await FirebaseMessaging.instance.requestPermission();
+
   FirebaseMessaging.onBackgroundMessage(
-  firebaseMessagingBackgroundHandler,
-);
-  FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-  final orderId = message.data['orderId'];
-  if (orderId != null) {
-    navigatorKey.currentState?.push(
-      MaterialPageRoute(
-        builder: (_) => OrderDetailsPage(orderId: orderId),
-      ),
-    );
-  }
-});
-  final initialMessage =
-    await FirebaseMessaging.instance.getInitialMessage();
+    firebaseMessagingBackgroundHandler,
+  );
 
-if (initialMessage != null) {
-  final orderId = initialMessage.data['orderId'];
+  FirebaseMessaging.onMessage.listen(
+    (RemoteMessage message) async {
+      final title = message.notification?.title ??
+          'નવો ઓર્ડર આવ્યો છે';
 
-  if (orderId != null) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      navigatorKey.currentState?.push(
-        MaterialPageRoute(
-          builder: (_) => OrderDetailsPage(orderId: orderId),
+      final body = message.notification?.body ??
+          'Admin પેનલમાં નવો ઓર્ડર આવ્યો છે.';
+
+      await localNotifications.show(
+        id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        title: title,
+        body: body,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'orders_channel',
+            'Order Notifications',
+            channelDescription: 'New vegetable orders',
+            importance: Importance.max,
+            priority: Priority.high,
+          ),
         ),
+        payload: message.data['orderId']?.toString(),
       );
-    });
+    },
+  );
+
+  FirebaseMessaging.onMessageOpenedApp.listen(
+    (RemoteMessage message) {
+      final orderId = message.data['orderId'];
+
+      if (orderId != null) {
+        navigatorKey.currentState?.push(
+          MaterialPageRoute(
+            builder: (_) => OrderDetailsPage(
+              orderId: orderId,
+            ),
+          ),
+        );
+      }
+    },
+  );
+
+  final initialMessage =
+      await FirebaseMessaging.instance.getInitialMessage();
+
+  if (initialMessage != null) {
+    final orderId = initialMessage.data['orderId'];
+
+    if (orderId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        navigatorKey.currentState?.push(
+          MaterialPageRoute(
+            builder: (_) => OrderDetailsPage(
+              orderId: orderId,
+            ),
+          ),
+        );
+      });
+    }
   }
-}
 
   runApp(const MaaChamundaApp());
 }
+
 Future<void> saveAdminFcmToken() async {
   final token = await FirebaseMessaging.instance.getToken();
 
@@ -80,14 +156,21 @@ Future<void> saveAdminFcmToken() async {
     'createdAt': FieldValue.serverTimestamp(),
   });
 }
+
 void listenForAdminTokenRefresh() {
-  FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
-    await adminFirestore.collection('adminDevices').doc(newToken).set({
-      'token': newToken,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-  });
+  FirebaseMessaging.instance.onTokenRefresh.listen(
+    (newToken) async {
+      await adminFirestore
+          .collection('adminDevices')
+          .doc(newToken)
+          .set({
+        'token': newToken,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    },
+  );
 }
+
 Future<XFile?> pickVegetableImage() async {
   final picker = ImagePicker();
 
@@ -96,6 +179,7 @@ Future<XFile?> pickVegetableImage() async {
     imageQuality: 80,
   );
 }
+
 Future<String?> uploadVegetableImage(XFile image) async {
   final url = Uri.parse(
     'https://api.cloudinary.com/v1_1/ezcp46fg/image/upload',
@@ -119,6 +203,7 @@ Future<String?> uploadVegetableImage(XFile image) async {
 
   throw Exception('ફોટો અપલોડ થયો નથી: $responseData');
 }
+        
 
 class CustomerLoginPage extends StatefulWidget {
   const CustomerLoginPage({super.key});
