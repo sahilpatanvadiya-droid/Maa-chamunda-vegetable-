@@ -683,16 +683,32 @@ if (next <= 0) {
         const SizedBox(height: 18),
         FilledButton.icon(
   onPressed: () {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => const OrderTrackingPage(),
-    ),
-  );
-},
-  icon: const Icon(Icons.local_shipping_outlined),
-  label: const Text('મારો ઓર્ડર ટ્રેક કરો'),
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const MyOrdersPage(),
+      ),
+    );
+  },
+  icon: const Icon(Icons.shopping_bag_outlined),
+  label: const Text('મારા ઓર્ડર્સ'),
 ),
+
+const SizedBox(height: 10),
+
+FilledButton.icon(
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const OrderTrackingPage(),
+      ),
+    );
+  },
+  icon: const Icon(Icons.local_shipping_outlined),
+  label: const Text('ઓર્ડર ટ્રેક કરો'),
+),
+
 const SizedBox(height: 18),
         Text(t('શાકભાજી પસંદ કરો', 'सब्ज़ियाँ चुनें', 'Choose vegetables'),
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
@@ -2616,16 +2632,16 @@ class OrderDetailsPage extends StatelessWidget {
   }
 }
 
-class OrderTrackingPage extends StatefulWidget {
-  const OrderTrackingPage({super.key});
+class MyOrdersPage extends StatefulWidget {
+  const MyOrdersPage({super.key});
 
   @override
-  State<OrderTrackingPage> createState() =>
-      _OrderTrackingPageState();
+  State<MyOrdersPage> createState() =>
+    _MyOrdersPageState();
 }
 
-class _OrderTrackingPageState
-    extends State<OrderTrackingPage> {
+class _MyOrdersPageState
+    extends State<MyOrdersPage> {
   final phoneController = TextEditingController();
   final otpController = TextEditingController();
   final trackingController = TextEditingController();
