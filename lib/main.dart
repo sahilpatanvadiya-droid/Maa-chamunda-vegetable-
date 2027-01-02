@@ -2642,130 +2642,25 @@ class MyOrdersPage extends StatefulWidget {
 
 class _MyOrdersPageState
     extends State<MyOrdersPage> {
-  final phoneController = TextEditingController();
-  final otpController = TextEditingController();
-  final trackingController = TextEditingController();
-
-  String? verificationId;
   String? verifiedPhone;
-  String? orderStatus;
 
-  List<Map<String, dynamic>> myOrders = [];
+List<Map<String, dynamic>> myOrders = [];
 
-  bool loading = false;
-  String message = '';
+bool loading = false;
+String message = '';
+  @override
+void initState() {
+  super.initState();
 
-  Future<void> sendOtp() async {
-    final phoneInput = phoneController.text.trim();
-    final phone = phoneInput.startsWith('+91')
-        ? phoneInput
-        : '+91$phoneInput';
+  final user = FirebaseAuth.instance.currentUser;
 
-    if (!RegExp(r'^\+91[0-9]{10}$').hasMatch(phone)) {
-      setState(() {
-        message = 'યોગ્ય 10 અંકનો મોબાઇલ નંબર લખો.';
-      });
-      return;
-    }
-
-    setState(() {
-      loading = true;
-      message = '';
-    });
-
-    try {
-      await FirebaseAuth.instance.verifyPhoneNumber(
-        phoneNumber: phone,
-        verificationCompleted: (credential) async {
-          await FirebaseAuth.instance.signInWithCredential(
-            credential,
-          );
-
-          if (!mounted) return;
-
-          setState(() {
-            verifiedPhone =
-                FirebaseAuth.instance.currentUser?.phoneNumber;
-            loading = false;
-            message = 'મોબાઇલ નંબર ચકાસાઈ ગયો.';
-          });
-
-          await fetchMyOrders();
-        },
-        verificationFailed: (e) {
-          if (!mounted) return;
-
-          setState(() {
-            loading = false;
-            message = 'OTP મોકલવામાં ભૂલ: ${e.message}';
-          });
-        },
-        codeSent: (id, token) {
-          if (!mounted) return;
-
-          setState(() {
-            verificationId = id;
-            loading = false;
-            message = 'OTP મોકલાઈ ગયો. હવે OTP લખો.';
-          });
-        },
-        codeAutoRetrievalTimeout: (id) {
-          verificationId = id;
-        },
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        loading = false;
-        message = 'ભૂલ: $e';
-      });
-    }
+  if (user != null) {
+    verifiedPhone = user.phoneNumber;
+    fetchMyOrders();
+  } else {
+    message = 'પહેલાં મોબાઇલ નંબરથી Login કરો.';
   }
-
-  Future<void> verifyOtp() async {
-    if (verificationId == null ||
-        otpController.text.trim().isEmpty) {
-      setState(() {
-        message = 'OTP લખો.';
-      });
-      return;
-    }
-
-    setState(() {
-      loading = true;
-      message = '';
-    });
-
-    try {
-      final credential = PhoneAuthProvider.credential(
-        verificationId: verificationId!,
-        smsCode: otpController.text.trim(),
-      );
-
-      await FirebaseAuth.instance.signInWithCredential(
-        credential,
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        verifiedPhone =
-            FirebaseAuth.instance.currentUser?.phoneNumber;
-        loading = false;
-        message = 'મોબાઇલ નંબર ચકાસાઈ ગયો.';
-      });
-
-      await fetchMyOrders();
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        loading = false;
-        message = 'OTP ખોટો છે અથવા સમય પૂરો થયો છે.';
-      });
-    }
-  }
+}
 
   Future<void> fetchMyOrders() async {
     final phone = FirebaseAuth.instance.currentUser?.phoneNumber;
@@ -2814,63 +2709,6 @@ class _MyOrdersPageState
       setState(() {
         loading = false;
         message = 'ઓર્ડર મેળવવામાં ભૂલ: $e';
-      });
-    }
-  }
-
-  Future<void> trackOrder() async {
-    final trackingId =
-        trackingController.text.trim().toUpperCase();
-
-    if (verifiedPhone == null) {
-      setState(() {
-        message = 'પહેલાં મોબાઇલ નંબર ચકાસો.';
-      });
-      return;
-    }
-
-    if (trackingId.isEmpty) {
-      setState(() {
-        message = 'Tracking ID લખો.';
-      });
-      return;
-    }
-
-    setState(() {
-      loading = true;
-      orderStatus = null;
-      message = '';
-    });
-
-    try {
-      final result = await FirebaseFirestore.instance
-          .collection('orders')
-          .where('trackingId', isEqualTo: trackingId)
-          .where('phoneE164', isEqualTo: verifiedPhone)
-          .limit(1)
-          .get();
-
-      if (!mounted) return;
-
-      setState(() {
-        loading = false;
-
-        if (result.docs.isEmpty) {
-          message =
-              'ઓર્ડર મળ્યો નથી. Tracking ID તપાસો.';
-        } else {
-          orderStatus = result.docs.first
-                  .data()['status']
-                  ?.toString() ??
-              'New';
-        }
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        loading = false;
-        message = 'ઓર્ડર શોધવામાં ભૂલ: $e';
       });
     }
   }
@@ -3034,9 +2872,6 @@ Future<void> giveFeedback(
 }
  @override
   void dispose() {
-    phoneController.dispose();
-    otpController.dispose();
-    trackingController.dispose();
     super.dispose();
   }
 
@@ -3051,53 +2886,13 @@ Future<void> giveFeedback(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'મોબાઇલ નંબર ચકાસો',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-
-            TextField(
-              controller: phoneController,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'મોબાઇલ નંબર (10 અંક)',
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            ElevatedButton(
-              onPressed: loading ? null : sendOtp,
-              child: const Text('OTP મોકલો'),
-            ),
-
-            TextField(
-              controller: otpController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'OTP લખો',
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            ElevatedButton(
-              onPressed: loading ? null : verifyOtp,
-              child: const Text('OTP ચકાસો'),
-            ),
-
-            const Divider(height: 35),
-
-            const Text(
-              'તમારા બધા ઓર્ડર્સ',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+           const Text(
+  'તમારા બધા ઓર્ડર્સ',
+  style: TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.bold,
+  ),
+), 
 
             const SizedBox(height: 10),
 
@@ -3239,13 +3034,6 @@ Text(
                   ),
                 );
               }),
-
-            if (verifiedPhone != null)
-              OutlinedButton.icon(
-                onPressed: loading ? null : fetchMyOrders,
-                icon: const Icon(Icons.refresh),
-                label: const Text('ઓર્ડર ફરીથી જુઓ'),
-              ),
           ],
         ),
       ),
@@ -3263,124 +3051,24 @@ class OrderTrackingPage extends StatefulWidget {
 
 class _OrderTrackingPageState
     extends State<OrderTrackingPage> {
-  final phoneController = TextEditingController();
-  final otpController = TextEditingController();
   final trackingController = TextEditingController();
 
-  String? verificationId;
-  String? verifiedPhone;
-  String? orderStatus;
+String? verifiedPhone;
+String? orderStatus;
 
-  bool loading = false;
-  String message = '';
+bool loading = false;
+String message = '';
+  @override
+void initState() {
+  super.initState();
 
-  Future<void> sendOtp() async {
-    final input = phoneController.text.trim();
-    final phone = input.startsWith('+91')
-        ? input
-        : '+91$input';
+  verifiedPhone =
+      FirebaseAuth.instance.currentUser?.phoneNumber;
 
-    if (!RegExp(r'^\+91[0-9]{10}$').hasMatch(phone)) {
-      setState(() {
-        message = 'યોગ્ય 10 અંકનો મોબાઇલ નંબર લખો.';
-      });
-      return;
-    }
-
-    setState(() {
-      loading = true;
-      message = '';
-    });
-
-    try {
-      await FirebaseAuth.instance.verifyPhoneNumber(
-        phoneNumber: phone,
-        verificationCompleted: (credential) async {
-          await FirebaseAuth.instance.signInWithCredential(
-            credential,
-          );
-
-          if (!mounted) return;
-
-          setState(() {
-            verifiedPhone =
-                FirebaseAuth.instance.currentUser?.phoneNumber;
-            loading = false;
-            message = 'મોબાઇલ નંબર ચકાસાઈ ગયો.';
-          });
-        },
-        verificationFailed: (e) {
-          if (!mounted) return;
-
-          setState(() {
-            loading = false;
-            message = 'OTP મોકલવામાં ભૂલ: ${e.message}';
-          });
-        },
-        codeSent: (id, token) {
-          if (!mounted) return;
-
-          setState(() {
-            verificationId = id;
-            loading = false;
-            message = 'OTP મોકલાઈ ગયો. હવે OTP લખો.';
-          });
-        },
-        codeAutoRetrievalTimeout: (id) {
-          verificationId = id;
-        },
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        loading = false;
-        message = 'ભૂલ: $e';
-      });
-    }
+  if (verifiedPhone == null) {
+    message = 'પહેલાં મોબાઇલ નંબરથી Login કરો.';
   }
-
-  Future<void> verifyOtp() async {
-    if (verificationId == null ||
-        otpController.text.trim().isEmpty) {
-      setState(() {
-        message = 'OTP લખો.';
-      });
-      return;
-    }
-
-    setState(() {
-      loading = true;
-      message = '';
-    });
-
-    try {
-      final credential = PhoneAuthProvider.credential(
-        verificationId: verificationId!,
-        smsCode: otpController.text.trim(),
-      );
-
-      await FirebaseAuth.instance.signInWithCredential(
-        credential,
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        verifiedPhone =
-            FirebaseAuth.instance.currentUser?.phoneNumber;
-        loading = false;
-        message = 'મોબાઇલ નંબર ચકાસાઈ ગયો.';
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        loading = false;
-        message = 'OTP ખોટો છે અથવા સમય પૂરો થયો છે.';
-      });
-    }
-  }
+}
 
   Future<void> trackOrder() async {
     final trackingId =
@@ -3441,8 +3129,6 @@ class _OrderTrackingPageState
 
   @override
   void dispose() {
-    phoneController.dispose();
-    otpController.dispose();
     trackingController.dispose();
     super.dispose();
   }
@@ -3476,44 +3162,6 @@ class _OrderTrackingPageState
             ),
 
             const SizedBox(height: 20),
-
-            TextField(
-              controller: phoneController,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'મોબાઇલ નંબર (10 અંક)',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.phone),
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            ElevatedButton(
-              onPressed: loading ? null : sendOtp,
-              child: const Text('OTP મોકલો'),
-            ),
-
-            const SizedBox(height: 10),
-
-            TextField(
-              controller: otpController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'OTP લખો',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.lock_outline),
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            ElevatedButton(
-              onPressed: loading ? null : verifyOtp,
-              child: const Text('OTP ચકાસો'),
-            ),
-
-            const Divider(height: 35),
 
             TextField(
               controller: trackingController,
