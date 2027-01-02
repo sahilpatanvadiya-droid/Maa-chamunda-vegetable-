@@ -3252,6 +3252,345 @@ Text(
     );
   }
 }
+
+class OrderTrackingPage extends StatefulWidget {
+  const OrderTrackingPage({super.key});
+
+  @override
+  State<OrderTrackingPage> createState() =>
+      _OrderTrackingPageState();
+}
+
+class _OrderTrackingPageState
+    extends State<OrderTrackingPage> {
+  final phoneController = TextEditingController();
+  final otpController = TextEditingController();
+  final trackingController = TextEditingController();
+
+  String? verificationId;
+  String? verifiedPhone;
+  String? orderStatus;
+
+  bool loading = false;
+  String message = '';
+
+  Future<void> sendOtp() async {
+    final input = phoneController.text.trim();
+    final phone = input.startsWith('+91')
+        ? input
+        : '+91$input';
+
+    if (!RegExp(r'^\+91[0-9]{10}$').hasMatch(phone)) {
+      setState(() {
+        message = 'યોગ્ય 10 અંકનો મોબાઇલ નંબર લખો.';
+      });
+      return;
+    }
+
+    setState(() {
+      loading = true;
+      message = '';
+    });
+
+    try {
+      await FirebaseAuth.instance.verifyPhoneNumber(
+        phoneNumber: phone,
+        verificationCompleted: (credential) async {
+          await FirebaseAuth.instance.signInWithCredential(
+            credential,
+          );
+
+          if (!mounted) return;
+
+          setState(() {
+            verifiedPhone =
+                FirebaseAuth.instance.currentUser?.phoneNumber;
+            loading = false;
+            message = 'મોબાઇલ નંબર ચકાસાઈ ગયો.';
+          });
+        },
+        verificationFailed: (e) {
+          if (!mounted) return;
+
+          setState(() {
+            loading = false;
+            message = 'OTP મોકલવામાં ભૂલ: ${e.message}';
+          });
+        },
+        codeSent: (id, token) {
+          if (!mounted) return;
+
+          setState(() {
+            verificationId = id;
+            loading = false;
+            message = 'OTP મોકલાઈ ગયો. હવે OTP લખો.';
+          });
+        },
+        codeAutoRetrievalTimeout: (id) {
+          verificationId = id;
+        },
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        loading = false;
+        message = 'ભૂલ: $e';
+      });
+    }
+  }
+
+  Future<void> verifyOtp() async {
+    if (verificationId == null ||
+        otpController.text.trim().isEmpty) {
+      setState(() {
+        message = 'OTP લખો.';
+      });
+      return;
+    }
+
+    setState(() {
+      loading = true;
+      message = '';
+    });
+
+    try {
+      final credential = PhoneAuthProvider.credential(
+        verificationId: verificationId!,
+        smsCode: otpController.text.trim(),
+      );
+
+      await FirebaseAuth.instance.signInWithCredential(
+        credential,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        verifiedPhone =
+            FirebaseAuth.instance.currentUser?.phoneNumber;
+        loading = false;
+        message = 'મોબાઇલ નંબર ચકાસાઈ ગયો.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        loading = false;
+        message = 'OTP ખોટો છે અથવા સમય પૂરો થયો છે.';
+      });
+    }
+  }
+
+  Future<void> trackOrder() async {
+    final trackingId =
+        trackingController.text.trim().toUpperCase();
+
+    if (verifiedPhone == null) {
+      setState(() {
+        message = 'પહેલાં મોબાઇલ નંબર ચકાસો.';
+      });
+      return;
+    }
+
+    if (trackingId.isEmpty) {
+      setState(() {
+        message = 'Tracking ID લખો.';
+      });
+      return;
+    }
+
+    setState(() {
+      loading = true;
+      orderStatus = null;
+      message = '';
+    });
+
+    try {
+      final result = await FirebaseFirestore.instance
+          .collection('orders')
+          .where('trackingId', isEqualTo: trackingId)
+          .where('phoneE164', isEqualTo: verifiedPhone)
+          .limit(1)
+          .get();
+
+      if (!mounted) return;
+
+      setState(() {
+        loading = false;
+
+        if (result.docs.isEmpty) {
+          message = 'ઓર્ડર મળ્યો નથી. Tracking ID તપાસો.';
+        } else {
+          orderStatus = result.docs.first
+                  .data()['status']
+                  ?.toString() ??
+              'New';
+          message = 'ઓર્ડર મળી ગયો.';
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        loading = false;
+        message = 'ઓર્ડર શોધવામાં ભૂલ: $e';
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    phoneController.dispose();
+    otpController.dispose();
+    trackingController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('ઓર્ડર ટ્રેક કરો'),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(
+              Icons.local_shipping_outlined,
+              size: 65,
+              color: Colors.green,
+            ),
+
+            const SizedBox(height: 15),
+
+            const Text(
+              'તમારો ઓર્ડર ટ્રેક કરો',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            TextField(
+              controller: phoneController,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'મોબાઇલ નંબર (10 અંક)',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.phone),
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            ElevatedButton(
+              onPressed: loading ? null : sendOtp,
+              child: const Text('OTP મોકલો'),
+            ),
+
+            const SizedBox(height: 10),
+
+            TextField(
+              controller: otpController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'OTP લખો',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.lock_outline),
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            ElevatedButton(
+              onPressed: loading ? null : verifyOtp,
+              child: const Text('OTP ચકાસો'),
+            ),
+
+            const Divider(height: 35),
+
+            TextField(
+              controller: trackingController,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(
+                labelText: 'Tracking ID લખો',
+                hintText: 'તમારો Tracking ID',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.confirmation_number),
+              ),
+            ),
+
+            const SizedBox(height: 15),
+
+            FilledButton.icon(
+              onPressed: loading ? null : trackOrder,
+              icon: const Icon(Icons.search),
+              label: const Text('ઓર્ડર શોધો'),
+            ),
+
+            if (loading)
+              const Padding(
+                padding: EdgeInsets.all(15),
+                child: Center(
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+
+            if (message.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 15),
+                child: Text(
+                  message,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+
+            if (orderStatus != null)
+              Card(
+                margin: const EdgeInsets.only(top: 15),
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.check_circle,
+                        color: Colors.green,
+                        size: 45,
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'તમારા ઓર્ડરની સ્થિતિ',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        orderStatus!,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.green,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class MapPickerPage extends StatefulWidget {
   const MapPickerPage({super.key});
 
